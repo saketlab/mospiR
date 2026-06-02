@@ -1,8 +1,11 @@
 # Articles
 
-### Vignettes
+### Getting started
 
 - [Getting Started with
-  mospiR](https://saketkc.github.io/mospiR/articles/mospiR.md):
+  mospiR](https://mospir.saketlab.org/articles/mospiR.md):
+
+### Workflows
+
 - [Working with HCES Nesstar files using
-  nesstarR](https://saketkc.github.io/mospiR/articles/hces-to-csv.md):
+  nesstarR](https://mospir.saketlab.org/articles/hces-to-csv.md):

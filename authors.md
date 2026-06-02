@@ -2,20 +2,20 @@
 
 ## Authors
 
-- **Saket Choudhary**. Author, maintainer.
+- **[Saket Choudhary](https://saketlab.org)**. Author, maintainer.
 
 ## Citation
 
 Source:
-[`DESCRIPTION`](https://github.com/saketkc/mospiR/blob/HEAD/DESCRIPTION)
+[`DESCRIPTION`](https://github.com/saketlab/mospiR/blob/HEAD/DESCRIPTION)
 
-Choudhary S (2026). *mospiR: Client for the MoSPI Microdata portal*. R
-package version 0.1.0, <https://saketkc.github.io/mospiR>.
+Choudhary S (2026). *mospiR: Download Survey Microdata from India's
+MoSPI Portal*. R package version 0.1.0, <https://mospir.saketlab.org>.
 
     @Manual{,
-      title = {mospiR: Client for the MoSPI Microdata portal},
+      title = {mospiR: Download Survey Microdata from India's MoSPI Portal},
       author = {Saket Choudhary},
       year = {2026},
       note = {R package version 0.1.0},
-      url = {https://saketkc.github.io/mospiR},
+      url = {https://mospir.saketlab.org},
     }

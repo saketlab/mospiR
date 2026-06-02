@@ -6,21 +6,51 @@
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>Working with HCES Nesstar files using nesstarR • mospiR</title>
-<script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/Source_Sans_3-0.4.10/font.css" rel="stylesheet">
+<link href="../deps/JetBrains_Mono-0.4.10/font.css" rel="stylesheet">
+<link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="../pkgdown.js"></script><meta property="og:title" content="Working with HCES Nesstar files using nesstarR">
+<meta name="keywords" content="India microdata, MoSPI, NSS, PLFS, ASI, HCES, R package, survey data, NADA API, Government of India, microdata.gov.in, National Sample Survey">
+<meta name="author" content="Saket Choudhary">
+<link rel="canonical" href="https://mospir.saketlab.org">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://mospir.saketlab.org">
+<meta property="og:title" content="mospiR — Download Indian Government Survey Microdata in R">
+<meta property="og:description" content="R client for India's MoSPI Microdata Portal. Search and download unit-level survey data from NSS, PLFS, ASI, HCES, and other official surveys via the NADA API.">
+<meta property="og:site_name" content="mospiR">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="mospiR — Indian Government Survey Microdata for R">
+<meta name="twitter:description" content="R client for India's MoSPI Microdata Portal: NSS, PLFS, ASI, HCES, and other surveys via the NADA API.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "mospiR",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Windows, macOS, Linux",
+  "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"},
+  "description": "R client for downloading unit-level survey microdata from India's Ministry of Statistics and Programme Implementation (MoSPI) Microdata Portal, covering NSS, PLFS, ASI, HCES, and other official Government of India surveys",
+  "author": {"@type": "Person", "name": "Saket Choudhary", "url": "https://saketlab.org"},
+  "url": "https://mospir.saketlab.org",
+  "downloadUrl": "https://github.com/saketlab/mospiR",
+  "softwareVersion": "0.1.0",
+  "programmingLanguage": "R"
+}
+</script>
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
-    <nav class="navbar navbar-expand-lg fixed-top bg-light" data-bs-theme="light" aria-label="Site navigation"><div class="container">
+    <nav class="navbar navbar-expand-lg fixed-top " aria-label="Site navigation"><div class="container">
 
     <a class="navbar-brand me-2" href="../index.html">mospiR</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.1.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -29,17 +59,32 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/mospiR.html">Get started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/mospiR.html">Get Started</a></li>
 <li class="active nav-item dropdown">
   <button class="nav-link dropdown-toggle" type="button" id="dropdown-articles" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true">Articles</button>
   <ul class="dropdown-menu" aria-labelledby="dropdown-articles">
-<li><a class="dropdown-item" href="../articles/hces-to-csv.html">Working with HCES Nesstar files using nesstarR</a></li>
+<li><h6 class="dropdown-header" data-toc-skip>Getting started</h6></li>
+    <li><a class="dropdown-item" href="../articles/mospiR.html">Getting started with mospiR</a></li>
+    <li><hr class="dropdown-divider"></li>
+    <li><h6 class="dropdown-header" data-toc-skip>Workflows</h6></li>
+    <li><a class="dropdown-item" href="../articles/hces-to-csv.html">Working with HCES Nesstar files</a></li>
   </ul>
 </li>
 <li class="nav-item"><a class="nav-link" href="../reference/index.html">Reference</a></li>
       </ul>
 <ul class="navbar-nav">
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/saketkc/mospiR" aria-label="GitHub"><span class="fa fab fa-github"></span></a></li>
+<li class="nav-item"><form class="form-inline" role="search">
+ <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
+</form></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/saketlab/mospiR" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item dropdown">
+  <button class="nav-link dropdown-toggle" type="button" id="dropdown-lightswitch" data-bs-toggle="dropdown" aria-expanded="false" aria-haspopup="true" aria-label="Light switch"><span class="fa fa-sun"></span></button>
+  <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdown-lightswitch">
+<li><button class="dropdown-item" data-bs-theme-value="light"><span class="fa fa-sun"></span> Light</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="dark"><span class="fa fa-moon"></span> Dark</button></li>
+    <li><button class="dropdown-item" data-bs-theme-value="auto"><span class="fa fa-adjust"></span> Auto</button></li>
+  </ul>
+</li>
       </ul>
 </div>
 
@@ -56,7 +101,7 @@
       <h1>Working with HCES Nesstar files using nesstarR</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/saketkc/mospiR/blob/HEAD/vignettes/hces-to-csv.Rmd" class="external-link"><code>vignettes/hces-to-csv.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/saketlab/mospiR/blob/HEAD/vignettes/hces-to-csv.Rmd" class="external-link"><code>vignettes/hces-to-csv.Rmd</code></a></small>
       <div class="d-none name"><code>hces-to-csv.Rmd</code></div>
     </div>
 
@@ -65,15 +110,15 @@
 <p>NSS rounds 64, 66, and 68 come as <code>.Nesstar</code> binaries
 packed inside <code>.rar</code> archives. This vignette covers
 downloading one round with mospiR, extracting the archive, and reading
-the data with <a href="https://github.com/saketkc/nesstarR" class="external-link">nesstarR</a>.</p>
+the data with <a href="https://github.com/saketlab/nesstarR" class="external-link">nesstarR</a>.</p>
 <div class="section level2">
 <h2 id="prerequisites">Prerequisites<a class="anchor" aria-label="anchor" href="#prerequisites"></a>
 </h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"saketkc/mospiR"</span><span class="op">)</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"saketkc/nesstarR"</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"saketlab/mospiR"</span><span class="op">)</span></span>
+<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"saketlab/nesstarR"</span><span class="op">)</span></span></code></pre></div>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://saketkc.github.io/mospiR">mospiR</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://mospir.saketlab.org">mospiR</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va">nesstarR</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -218,8 +263,10 @@ roughly 100,000 households.</p>
 <code class="sourceCode R"><span><span class="va">food</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/pkg/nesstarR/man/nesstar_read_dataset.html" class="external-link">nesstar_read_dataset</a></span><span class="op">(</span><span class="va">nb</span>, dataset_number <span class="op">=</span> <span class="fl">21</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Rows:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">food</span><span class="op">)</span>, <span class="st">"| Columns:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">ncol</a></span><span class="op">(</span><span class="va">food</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Rows: 4813463 | Columns: 33</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">food</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"HH_ID"</span>, <span class="st">"State"</span>, <span class="st">"State_District"</span>,</span>
-<span>              <span class="st">"Item_code"</span>, <span class="st">"Total_Value"</span>, <span class="st">"Multiplier"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/utils/head.html" class="external-link">head</a></span><span class="op">(</span><span class="va">food</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  <span class="st">"HH_ID"</span>, <span class="st">"State"</span>, <span class="st">"State_District"</span>,</span>
+<span>  <span class="st">"Item_code"</span>, <span class="st">"Total_Value"</span>, <span class="st">"Multiplier"</span></span>
+<span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;       HH_ID State State_District Item_code Total_Value Multiplier</span></span>
 <span><span class="co">#&gt; 1 844471101    01           0109       101          96    105.925</span></span>
 <span><span class="co">#&gt; 2 844471101    01           0109       102         200    105.925</span></span>
@@ -234,9 +281,10 @@ roughly 100,000 households.</p>
 <p>Weighted mean monthly expenditure on cereals (item codes 101-128),
 rural vs. urban:</p>
 <div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">cereals</span>    <span class="op">&lt;-</span> <span class="va">food</span><span class="op">[</span><span class="va">food</span><span class="op">$</span><span class="va">Item_code</span> <span class="op">&gt;=</span> <span class="fl">101</span> <span class="op">&amp;</span> <span class="va">food</span><span class="op">$</span><span class="va">Item_code</span> <span class="op">&lt;=</span> <span class="fl">128</span>, <span class="op">]</span></span>
+<code class="sourceCode R"><span><span class="va">cereals</span> <span class="op">&lt;-</span> <span class="va">food</span><span class="op">[</span><span class="va">food</span><span class="op">$</span><span class="va">Item_code</span> <span class="op">&gt;=</span> <span class="fl">101</span> <span class="op">&amp;</span> <span class="va">food</span><span class="op">$</span><span class="va">Item_code</span> <span class="op">&lt;=</span> <span class="fl">128</span>, <span class="op">]</span></span>
 <span><span class="va">hh_cereals</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/aggregate.html" class="external-link">aggregate</a></span><span class="op">(</span><span class="va">Total_Value</span> <span class="op">~</span> <span class="va">HH_ID</span> <span class="op">+</span> <span class="va">Sector</span> <span class="op">+</span> <span class="va">Multiplier</span>,</span>
-<span>                        data <span class="op">=</span> <span class="va">cereals</span>, FUN <span class="op">=</span> <span class="va">sum</span><span class="op">)</span></span>
+<span>  data <span class="op">=</span> <span class="va">cereals</span>, FUN <span class="op">=</span> <span class="va">sum</span></span>
+<span><span class="op">)</span></span>
 <span><span class="va">rural</span> <span class="op">&lt;-</span> <span class="va">hh_cereals</span><span class="op">[</span><span class="va">hh_cereals</span><span class="op">$</span><span class="va">Sector</span> <span class="op">==</span> <span class="fl">1</span>, <span class="op">]</span></span>
 <span><span class="va">urban</span> <span class="op">&lt;-</span> <span class="va">hh_cereals</span><span class="op">[</span><span class="va">hh_cereals</span><span class="op">$</span><span class="va">Sector</span> <span class="op">==</span> <span class="fl">2</span>, <span class="op">]</span></span>
 <span></span>
@@ -379,11 +427,11 @@ output.</p>
 
 
     <footer><div class="pkgdown-footer-left">
-  <p>Developed by Saket Choudhary.</p>
+  <p>Developed by <a href="https://saketlab.org" class="external-link">Saket Choudhary</a></p>
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a></p>
 </div>
 
     </footer>

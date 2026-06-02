@@ -7,7 +7,7 @@ NADA API and manages authentication, pagination, and retries.
 ## Installation
 
 ``` r
-remotes::install_github("saketkc/mospiR")
+remotes::install_github("saketlab/mospiR")
 ```
 
 ## API key
@@ -26,43 +26,78 @@ api_key <- Sys.getenv("MOSPI_KEY")
 
 ## Listing datasets
 
-[`list_datasets()`](https://saketkc.github.io/mospiR/reference/list_datasets.md)
+[`list_datasets()`](https://mospir.saketlab.org/reference/list_datasets.md)
 fetches all pages and returns one data frame. Pass `query` to filter by
 title (client-side, case-insensitive).
 
 ``` r
 datasets <- list_datasets(api_key)
+#> Waiting 5s for throttling delay ■■■■■■■                         
+#> Waiting 5s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 5s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■■■                        
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 cat("Total datasets:", nrow(datasets), "\n")
 #> Total datasets: 183
 head(datasets[, c("idno", "title")], 6)
-#>                                       idno
-#> 1 DDI-IND-NSO-HSCHealth80R-Jan2025-Dec2025
-#> 2         DDI-IND-NSO-PLFS-Jan2025-Dec2025
-#> 3                  DDI-IND-NSO-ASI-2019-20
-#> 4                  DDI-IND-NSO-ASI-2020-21
-#> 5                  DDI-IND-NSO-ASI-2023-24
-#> 6            DDI-IND-MOSPI-NSS-CMSE80-2025
-#>                                                                title
-#> 1           Survey on Household Social Consumption:Health(Jan-Dec25)
-#> 2 Periodic Labour Force Survey (PLFS),Calendar Year 2025 (Jan-Dec25)
-#> 3                                Annual Survey of Industries 2019-20
-#> 4                                Annual Survey of Industries 2020-21
-#> 5                                Annual Survey of Industries 2023-24
-#> 6      Comprehensive Modular Survey on Education-NSS 80th Round-2025
+#>                                          idno
+#> 1           DDI-IND-NSO-ASUSE-Jan2025-Dec2025
+#> 2 DDI-IND-NSO-PLFS-Apr-Jun2025-to-Oct-Dec2025
+#> 3            DDI-IND-NSO-PLFS-Apr2025-Dec2025
+#> 4    DDI-IND-NSO-HSCHealth80R-Jan2025-Dec2025
+#> 5            DDI-IND-NSO-PLFS-Jan2025-Dec2025
+#> 6                     DDI-IND-NSO-ASI-2019-20
+#>                                                                                              title
+#> 1 Annual Survey of Unincorporated Sector Enterprises (ASUSE) : 2025 (January 2025 – December 2025)
+#> 2                            unit-level data of PLFS for quarterly (Apr-June 2025 to Oct-Dec 2025)
+#> 3                                     unit-level data of PLFS for monthly (April to December 2025)
+#> 4                                         Survey on Household Social Consumption:Health(Jan-Dec25)
+#> 5                               Periodic Labour Force Survey (PLFS),Calendar Year 2025 (Jan-Dec25)
+#> 6                                                              Annual Survey of Industries 2019-20
 ```
 
 ``` r
 plfs <- list_datasets(api_key, query = "labour force")
-#> Waiting 3s for retry backoff ■■■■■■■■■■                      
-#> Waiting 3s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  
-#> Waiting 6s for retry backoff ■■■■■■■■■■■■■■                  
-#> Waiting 6s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■   
-#> Waiting 6s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 9s for retry backoff ■■■■■■■■                        
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■■■■■■              
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■    
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Error fetching dataset list: HTTP 401 Unauthorized.
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■■                         
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■                         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■          
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■                        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■                        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■                        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 plfs[, c("idno", "title")]
 #>                                idno
 #> 1  DDI-IND-NSO-PLFS-Jan2025-Dec2025
@@ -74,9 +109,8 @@ plfs[, c("idno", "title")]
 #> 7          DDI-IND-CSO-PLFS-2022-22
 #> 8          DDI-IND-CSO-PLFS-2022-23
 #> 9          DDI-IND-CSO-PLFS-2021-21
-#> 10         DDI-IND-CSO-PLFS-2023-23
-#> 11         DDI-IND-CSO-PLFS-2020-21
-#> 12         DDI-IND-CSO-PLFS-2017-18
+#> 10         DDI-IND-CSO-PLFS-2020-21
+#> 11         DDI-IND-CSO-PLFS-2017-18
 #>                                                                                                             title
 #> 1                                              Periodic Labour Force Survey (PLFS),Calendar Year 2025 (Jan-Dec25)
 #> 2  Periodic Labour Force Survey (PLFS), Key Employment Unemployment Indicators for (January 2024 - December 2024)
@@ -87,32 +121,75 @@ plfs[, c("idno", "title")]
 #> 7                                           Periodic Labour Force Survey (PLFS), Calendar Year 2022 (Jan22 Dec22)
 #> 8                                                      Periodic Labour Force Survey (PLFS), July, 2022- June,2023
 #> 9                                           Periodic Labour Force Survey (PLFS), Calendar Year 2021 (Jan21 Dec21)
-#> 10                                          Periodic Labour Force Survey (PLFS), Calendar Year 2023 (Jan23 Dec23)
-#> 11                                     Unit Level Data of Periodic Labour Force Survey (PLFS) July 2020-June 2021
-#> 12                                                       Periodic Labour Force Survey (PLFS), July 2017-June 2018
+#> 10                                     Unit Level Data of Periodic Labour Force Survey (PLFS) July 2020-June 2021
+#> 11                                                       Periodic Labour Force Survey (PLFS), July 2017-June 2018
 ```
 
 ## Listing files in a dataset
 
 ``` r
 files <- list_files("DDI-IND-NSO-ASI-2019-20", api_key)
-#> Waiting 3s for retry backoff ■■■■■■■■■■■■■■                  
-#> Waiting 3s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  
-#> Waiting 6s for retry backoff ■■■■■■                          
-#> Waiting 6s for retry backoff ■■■■■■■■■■■■■■■■■■■■■           
-#> Waiting 6s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 9s for retry backoff ■■■■                            
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■                   
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■         
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Error fetching file list for 'DDI-IND-NSO-ASI-2019-20': HTTP 401 Unauthorized.
+#> Waiting 6s for throttling delay ■■■■■■■                         
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 files[, c("name", "size")]
-#> NULL
+#>                                                                                  name
+#> 1                                                          ASI Instruction Manual.pdf
+#> 2                                                            ASI Schedule 2019-20.pdf
+#> 3                                                            ASI_DATA_2019_20_CSV.zip
+#> 4                                                           ASI_DATA_2019_20_JSON.zip
+#> 5                                                            ASI_DATA_2019_20_SAS.zip
+#> 6                                                           ASI_DATA_2019_20_SPSS.zip
+#> 7                                                          ASI_DATA_2019_20_STATA.zip
+#> 8                                                      ASI_Summary_Result_2019_20.pdf
+#> 9                                                            ASI_Volume_I_2019_20.pdf
+#> 10                                                           ASI_Write_Up_2019_20.pdf
+#> 11                                                                     Codelist20.pdf
+#> 12                                                                     Concepts20.pdf
+#> 13                                                                        Merge20.pdf
+#> 14                                                                       Nic_2008.pdf
+#> 15                                               Note_Unit-level Data_ASI_2019_20.pdf
+#> 16                                                          NPCMS_Master_2011_Rev.pdf
+#> 17                                                                        struc20.pdf
+#> 18                  Table_1_Annual_Series_For_Principal_Characteristics_2019_2020.xls
+#> 19             Table_2_Principal_Characterstics_by_Major_Industry_Group_2019_2020.xls
+#> 20                     Table_3_Principal_Characterstics_By_Major_States_2019_2020.xls
+#> 21               Table_4_Estimate_of_important_characteristics_by_State_2019_2020.xls
+#> 22 Table_5_Estimate_of_important_characteristics_by_3_digit_of_NIC_2008_2019_2020.xls
+#> 23                     Table_6_Principal_Characteristics_by_Rural_Urban_2019_2020.xls
+#> 24             Table_7_Principal_Characterstics_by_Type_of_Organisation_2019_2020.xls
+#> 25                                                 Tabulation_Programme_ASI_19_20.pdf
+#>         size
+#> 1     2.6 MB
+#> 2  719.91 KB
+#> 3    39.5 MB
+#> 4   46.94 MB
+#> 5   42.52 MB
+#> 6   43.86 MB
+#> 7    41.8 MB
+#> 8    6.65 MB
+#> 9    9.13 MB
+#> 10  84.69 KB
+#> 11  256.8 KB
+#> 12 280.84 KB
+#> 13 550.46 KB
+#> 14   1.31 MB
+#> 15  10.45 KB
+#> 16   2.53 MB
+#> 17  92.18 KB
+#> 18   41.5 KB
+#> 19     29 KB
+#> 20   28.5 KB
+#> 21     39 KB
+#> 22   52.5 KB
+#> 23     21 KB
+#> 24     23 KB
+#> 25  97.85 KB
 ```
 
 ## Downloading files
 
-[`download_file()`](https://saketkc.github.io/mospiR/reference/download_file.md)
+[`download_file()`](https://mospir.saketlab.org/reference/download_file.md)
 writes one file to `folder_path` and returns the local path invisibly.
 
 ``` r
@@ -124,7 +201,7 @@ path <- download_file(
 )
 ```
 
-[`download_dataset()`](https://saketkc.github.io/mospiR/reference/download_dataset.md)
+[`download_dataset()`](https://mospir.saketlab.org/reference/download_dataset.md)
 downloads every file in the dataset:
 
 ``` r
@@ -137,22 +214,17 @@ length(paths)
 ```
 
 If the file name doesn’t match,
-[`download_file()`](https://saketkc.github.io/mospiR/reference/download_file.md)
+[`download_file()`](https://mospir.saketlab.org/reference/download_file.md)
 reports what’s available:
 
 ``` r
-result <- download_file("DDI-IND-NSO-ASI-2019-20", "nonexistent.csv",
-                        tempdir(), api_key)
-#> Waiting 3s for retry backoff ■■■■■■■■■■                      
-#> Waiting 3s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■     
-#> Waiting 3s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  
-#> Waiting 6s for retry backoff ■■■■■■■■■■■■■                   
-#> Waiting 6s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■    
-#> Waiting 6s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 9s for retry backoff ■■■■■■■■                        
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■■■■■               
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■     
-#> Waiting 9s for retry backoff ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+result <- download_file(
+  "DDI-IND-NSO-ASI-2019-20", "nonexistent.csv",
+  tempdir(), api_key
+)
+#> Waiting 7s for throttling delay ■■■■■■■■                        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> File 'nonexistent.csv' not found in dataset 'DDI-IND-NSO-ASI-2019-20'.
 #> Available files: ASI Instruction Manual.pdf, ASI Schedule 2019-20.pdf, ASI_DATA_2019_20_CSV.zip, ASI_DATA_2019_20_JSON.zip, ASI_DATA_2019_20_SAS.zip, ASI_DATA_2019_20_SPSS.zip, ASI_DATA_2019_20_STATA.zip, ASI_Summary_Result_2019_20.pdf, ASI_Volume_I_2019_20.pdf, ASI_Write_Up_2019_20.pdf, Codelist20.pdf, Concepts20.pdf, Merge20.pdf, Nic_2008.pdf, Note_Unit-level Data_ASI_2019_20.pdf, NPCMS_Master_2011_Rev.pdf, struc20.pdf, Table_1_Annual_Series_For_Principal_Characteristics_2019_2020.xls, Table_2_Principal_Characterstics_by_Major_Industry_Group_2019_2020.xls, Table_3_Principal_Characterstics_By_Major_States_2019_2020.xls, Table_4_Estimate_of_important_characteristics_by_State_2019_2020.xls, Table_5_Estimate_of_important_characteristics_by_3_digit_of_NIC_2008_2019_2020.xls, Table_6_Principal_Characteristics_by_Rural_Urban_2019_2020.xls, Table_7_Principal_Characterstics_by_Type_of_Organisation_2019_2020.xls, Tabulation_Programme_ASI_19_20.pdf
 ```
@@ -164,6 +236,45 @@ Filter by title, then download in a loop:
 
 ``` r
 hces_all <- list_datasets(api_key, query = "consumer expenditure")
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■                        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 4s for throttling delay ■■■■■■■■■■                      
+#> Waiting 4s for throttling delay ■■■■■■■■■■■■■■■■■■■■■           
+#> Waiting 4s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■■■                        
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■      
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■■                      
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■                         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■          
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■                        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 cat("Matching datasets:", nrow(hces_all), "\n")
 #> Matching datasets: 26
 hces_all[, c("idno", "title")]

@@ -4,7 +4,7 @@ pkgdown_sha: ~
 articles:
   hces-to-csv: hces-to-csv.html
   mospiR: mospiR.html
-last_built: 2026-04-26T04:17Z
+last_built: 2026-06-02T16:59Z
 urls:
-  reference: https://saketkc.github.io/mospiR/reference
-  article: https://saketkc.github.io/mospiR/articles
+  reference: https://mospir.saketlab.org/reference
+  article: https://mospir.saketlab.org/articles

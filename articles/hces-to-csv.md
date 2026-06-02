@@ -3,13 +3,13 @@
 NSS rounds 64, 66, and 68 come as `.Nesstar` binaries packed inside
 `.rar` archives. This vignette covers downloading one round with mospiR,
 extracting the archive, and reading the data with
-[nesstarR](https://github.com/saketkc/nesstarR).
+[nesstarR](https://github.com/saketlab/nesstarR).
 
 ## Prerequisites
 
 ``` r
-remotes::install_github("saketkc/mospiR")
-remotes::install_github("saketkc/nesstarR")
+remotes::install_github("saketlab/mospiR")
+remotes::install_github("saketlab/nesstarR")
 ```
 
 ``` r
@@ -143,8 +143,10 @@ Key columns in the food block:
 food <- nesstar_read_dataset(nb, dataset_number = 21)
 cat("Rows:", nrow(food), "| Columns:", ncol(food), "\n")
 #> Rows: 4813463 | Columns: 33
-head(food[, c("HH_ID", "State", "State_District",
-              "Item_code", "Total_Value", "Multiplier")])
+head(food[, c(
+  "HH_ID", "State", "State_District",
+  "Item_code", "Total_Value", "Multiplier"
+)])
 #>       HH_ID State State_District Item_code Total_Value Multiplier
 #> 1 844471101    01           0109       101          96    105.925
 #> 2 844471101    01           0109       102         200    105.925
@@ -160,9 +162,10 @@ Weighted mean monthly expenditure on cereals (item codes 101-128), rural
 vs. urban:
 
 ``` r
-cereals    <- food[food$Item_code >= 101 & food$Item_code <= 128, ]
+cereals <- food[food$Item_code >= 101 & food$Item_code <= 128, ]
 hh_cereals <- aggregate(Total_Value ~ HH_ID + Sector + Multiplier,
-                        data = cereals, FUN = sum)
+  data = cereals, FUN = sum
+)
 rural <- hh_cereals[hh_cereals$Sector == 1, ]
 urban <- hh_cereals[hh_cereals$Sector == 2, ]
 
