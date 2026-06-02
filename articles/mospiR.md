@@ -32,11 +32,13 @@ title (client-side, case-insensitive).
 
 ``` r
 datasets <- list_datasets(api_key)
-#> Waiting 5s for throttling delay ■■■■■■■                         
-#> Waiting 5s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
-#> Waiting 5s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 3s for throttling delay ■■■■■■■■■■■■■■■                 
+#> Waiting 3s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> Waiting 6s for throttling delay ■■■■■■■■                        
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■      
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 cat("Total datasets:", nrow(datasets), "\n")
 #> Total datasets: 183
@@ -59,45 +61,45 @@ head(datasets[, c("idno", "title")], 6)
 
 ``` r
 plfs <- list_datasets(api_key, query = "labour force")
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■■■                        
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■      
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■■                      
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■■■■                       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■     
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■■■                     
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■      
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■                        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> Waiting 6s for throttling delay ■■■■■■                          
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> Waiting 7s for throttling delay ■■■■■■■■■                       
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■■■                        
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> Waiting 6s for throttling delay ■■■■■■■                         
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■■■                       
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■                         
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■          
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 6s for throttling delay ■■■■■■                          
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■■                        
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 6s for throttling delay ■■■■■■                          
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■■                        
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 6s for throttling delay ■■■■■■                          
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■■                        
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 6s for throttling delay ■■■■■■                          
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■■■                       
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 plfs[, c("idno", "title")]
 #>                                idno
 #> 1  DDI-IND-NSO-PLFS-Jan2025-Dec2025
@@ -129,9 +131,9 @@ plfs[, c("idno", "title")]
 
 ``` r
 files <- list_files("DDI-IND-NSO-ASI-2019-20", api_key)
-#> Waiting 6s for throttling delay ■■■■■■■                         
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■                        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 files[, c("name", "size")]
 #>                                                                                  name
 #> 1                                                          ASI Instruction Manual.pdf
@@ -222,9 +224,9 @@ result <- download_file(
   "DDI-IND-NSO-ASI-2019-20", "nonexistent.csv",
   tempdir(), api_key
 )
-#> Waiting 7s for throttling delay ■■■■■■■■                        
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■                          
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> File 'nonexistent.csv' not found in dataset 'DDI-IND-NSO-ASI-2019-20'.
 #> Available files: ASI Instruction Manual.pdf, ASI Schedule 2019-20.pdf, ASI_DATA_2019_20_CSV.zip, ASI_DATA_2019_20_JSON.zip, ASI_DATA_2019_20_SAS.zip, ASI_DATA_2019_20_SPSS.zip, ASI_DATA_2019_20_STATA.zip, ASI_Summary_Result_2019_20.pdf, ASI_Volume_I_2019_20.pdf, ASI_Write_Up_2019_20.pdf, Codelist20.pdf, Concepts20.pdf, Merge20.pdf, Nic_2008.pdf, Note_Unit-level Data_ASI_2019_20.pdf, NPCMS_Master_2011_Rev.pdf, struc20.pdf, Table_1_Annual_Series_For_Principal_Characteristics_2019_2020.xls, Table_2_Principal_Characterstics_by_Major_Industry_Group_2019_2020.xls, Table_3_Principal_Characterstics_By_Major_States_2019_2020.xls, Table_4_Estimate_of_important_characteristics_by_State_2019_2020.xls, Table_5_Estimate_of_important_characteristics_by_3_digit_of_NIC_2008_2019_2020.xls, Table_6_Principal_Characteristics_by_Rural_Urban_2019_2020.xls, Table_7_Principal_Characterstics_by_Type_of_Organisation_2019_2020.xls, Tabulation_Programme_ASI_19_20.pdf
 ```
@@ -236,22 +238,10 @@ Filter by title, then download in a loop:
 
 ``` r
 hces_all <- list_datasets(api_key, query = "consumer expenditure")
-#> Waiting 6s for throttling delay ■■■■■■                          
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 6s for throttling delay ■■■■■■■■                        
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■      
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■■                        
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 6s for throttling delay ■■■■■■                          
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■■■                       
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 4s for throttling delay ■■■■■■■■■■                      
-#> Waiting 4s for throttling delay ■■■■■■■■■■■■■■■■■■■■■           
-#> Waiting 4s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  
-#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■                      
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> Waiting 6s for throttling delay ■■■■■■■■                        
@@ -260,12 +250,12 @@ hces_all <- list_datasets(api_key, query = "consumer expenditure")
 #> Waiting 7s for throttling delay ■■■■■■■■■■                      
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 7s for throttling delay ■■■■■■■                         
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■          
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
-#> Waiting 6s for throttling delay ■■■■■■                          
-#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 6s for throttling delay ■■■■■■■■■                       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■     
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■■■                     
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■      
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> Waiting 7s for throttling delay ■■■■■■■■                        
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
@@ -273,7 +263,19 @@ hces_all <- list_datasets(api_key, query = "consumer expenditure")
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
 #> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 #> Waiting 7s for throttling delay ■■■■■■■■■                       
-#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■         
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■■                         
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■                       
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■        
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 6s for throttling delay ■■■■■■■■                        
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■      
+#> Waiting 6s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
+#> Waiting 7s for throttling delay ■■■■■■■■■■                      
+#> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■       
 #> Waiting 7s for throttling delay ■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ 
 cat("Matching datasets:", nrow(hces_all), "\n")
 #> Matching datasets: 26

@@ -137,11 +137,13 @@ frame. Pass <code>query</code> to filter by title (client-side,
 case-insensitive).</p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">datasets</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/list_datasets.html">list_datasets</a></span><span class="op">(</span><span class="va">api_key</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Waiting 5s for throttling delay <span style="color: #00BB00;">■■■■■■■                         </span></span></span>
-<span><span class="co">#&gt; Waiting 5s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
-<span><span class="co">#&gt; Waiting 5s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 3s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■                 </span></span></span>
+<span><span class="co">#&gt; Waiting 3s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■      </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Total datasets:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">datasets</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Total datasets: 183</span></span>
@@ -162,45 +164,45 @@ case-insensitive).</p>
 <span><span class="co">#&gt; 6                                                              Annual Survey of Industries 2019-20</span></span></code></pre></div>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">plfs</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/list_datasets.html">list_datasets</a></span><span class="op">(</span><span class="va">api_key</span>, query <span class="op">=</span> <span class="st">"labour force"</span><span class="op">)</span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■      </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■                      </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■     </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■                     </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■      </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■                         </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■                         </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■          </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="va">plfs</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"idno"</span>, <span class="st">"title"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                                idno</span></span>
 <span><span class="co">#&gt; 1  DDI-IND-NSO-PLFS-Jan2025-Dec2025</span></span>
@@ -232,9 +234,9 @@ case-insensitive).</p>
 </h2>
 <div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/list_files.html">list_files</a></span><span class="op">(</span><span class="st">"DDI-IND-NSO-ASI-2019-20"</span>, <span class="va">api_key</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■                         </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="va">files</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"name"</span>, <span class="st">"size"</span><span class="op">)</span><span class="op">]</span></span>
 <span><span class="co">#&gt;                                                                                  name</span></span>
 <span><span class="co">#&gt; 1                                                          ASI Instruction Manual.pdf</span></span>
@@ -317,9 +319,9 @@ what’s available:</p>
 <span>  <span class="st">"DDI-IND-NSO-ASI-2019-20"</span>, <span class="st">"nonexistent.csv"</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, <span class="va">api_key</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="co">#&gt; File 'nonexistent.csv' not found in dataset 'DDI-IND-NSO-ASI-2019-20'.</span></span>
 <span><span class="co">#&gt; Available files: ASI Instruction Manual.pdf, ASI Schedule 2019-20.pdf, ASI_DATA_2019_20_CSV.zip, ASI_DATA_2019_20_JSON.zip, ASI_DATA_2019_20_SAS.zip, ASI_DATA_2019_20_SPSS.zip, ASI_DATA_2019_20_STATA.zip, ASI_Summary_Result_2019_20.pdf, ASI_Volume_I_2019_20.pdf, ASI_Write_Up_2019_20.pdf, Codelist20.pdf, Concepts20.pdf, Merge20.pdf, Nic_2008.pdf, Note_Unit-level Data_ASI_2019_20.pdf, NPCMS_Master_2011_Rev.pdf, struc20.pdf, Table_1_Annual_Series_For_Principal_Characteristics_2019_2020.xls, Table_2_Principal_Characterstics_by_Major_Industry_Group_2019_2020.xls, Table_3_Principal_Characterstics_By_Major_States_2019_2020.xls, Table_4_Estimate_of_important_characteristics_by_State_2019_2020.xls, Table_5_Estimate_of_important_characteristics_by_3_digit_of_NIC_2008_2019_2020.xls, Table_6_Principal_Characteristics_by_Rural_Urban_2019_2020.xls, Table_7_Principal_Characterstics_by_Type_of_Organisation_2019_2020.xls, Tabulation_Programme_ASI_19_20.pdf</span></span></code></pre></div>
 </div>
@@ -330,22 +332,10 @@ what’s available:</p>
 Survey. Filter by title, then download in a loop:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">hces_all</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/list_datasets.html">list_datasets</a></span><span class="op">(</span><span class="va">api_key</span>, query <span class="op">=</span> <span class="st">"consumer expenditure"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■      </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 4s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■                      </span></span></span>
-<span><span class="co">#&gt; Waiting 4s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■           </span></span></span>
-<span><span class="co">#&gt; Waiting 4s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■  </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■                      </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
@@ -354,12 +344,12 @@ Survey. Filter by title, then download in a loop:</p>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■                      </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■                         </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■          </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■                          </span></span></span>
-<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■     </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■                     </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■      </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
@@ -367,7 +357,19 @@ Survey. Filter by title, then download in a loop:</p>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
 <span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
-<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■         </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■                         </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■                       </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■        </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■                        </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■      </span></span></span>
+<span><span class="co">#&gt; Waiting 6s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■                      </span></span></span>
+<span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■       </span></span></span>
 <span><span class="co">#&gt; Waiting 7s for throttling delay <span style="color: #00BB00;">■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■ </span></span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/cat.html" class="external-link">cat</a></span><span class="op">(</span><span class="st">"Matching datasets:"</span>, <span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">hces_all</span><span class="op">)</span>, <span class="st">"\n"</span><span class="op">)</span></span>
 <span><span class="co">#&gt; Matching datasets: 26</span></span>
