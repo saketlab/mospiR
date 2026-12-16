@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: "mospiR: Client for India's MoSPI Microdata and eSankhyiki Portals"
+message: "If you use mospiR in research or publications, please cite it using this metadata."
+type: software
+authors:
+  - given-names: Saket
+    family-names: Choudhary
+    email: saketc@iitb.ac.in
+    orcid: "https://orcid.org/0000-0001-5202-7633"
+repository-code: "https://github.com/saketkc/mospiR"
+url: "https://mospir.saketlab.org"
+license: MIT
+version: "0.2.0"
+keywords:
+  - R
+  - MoSPI
+  - India
+  - official statistics
+  - microdata
+  - eSankhyiki
+  - PLFS
+  - HCES
+  - ASI
+  - DDI
+  - Parquet
+  - DuckDB

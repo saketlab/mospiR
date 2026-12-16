@@ -3,7 +3,7 @@
 # Needs MOSPI_KEY: the vignettes call the live API, and the HCES article downloads the NSS 62 CSV zip when it is missing.
 
 # pkgdown renders every top-level .md as a public page; agent notes are internal
-notes <- c("CLAUDE.md", "AGENTS.md")
+notes <- c("CLAUDE.md", "AGENTS.md", "HANDOFF.md")
 # an interrupted build leaves notes renamed
 stale <- file.exists(sprintf(".%s.hold", notes)) & !file.exists(notes)
 file.rename(sprintf(".%s.hold", notes[stale]), notes[stale])

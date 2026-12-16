@@ -1,0 +1,95 @@
+---
+title: "Query Indian macro and social statistics from eSankhyiki"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+In this article we query published Indian official statistics from the
+[eSankhyiki portal](https://esankhyiki.mospi.gov.in) using `mospiR`.
+This does not require an API key. 
+
+## 1. Discover datasets
+
+`esankhyiki_datasets()` returns all datasets published on MoSPI's public MCP
+endpoint and caches the list in the current R session.
+
+```{r datasets}
+library(mospiR)
+
+all_ds <- esankhyiki_datasets()
+cat("Datasets available on eSankhyiki:", nrow(all_ds), "\n")
+head(all_ds[, c("dataset", "name")], 10)
+```
+
+Use `query` to filter by topic, or `mospi_search()` to search across both
+eSankhyiki and the unit-level microdata catalog together:
+
+```{r search}
+esankhyiki_datasets(query = "inflation")[, c("dataset", "name")]
+head(mospi_search("PLFS"), 8)
+```
+
+## 2. Inspect indicators and filter codes
+
+Always check indicators and valid filter codes before querying data.
+
+```{r indicators-filters}
+esankhyiki_indicators("CPI")
+
+plfs_ind <- esankhyiki_indicators("PLFS")
+head(plfs_ind[, intersect(c("group", "indicator_code", "description"), names(plfs_ind))], 8)
+
+plfs_filters <- esankhyiki_filters("PLFS", indicator_code = 1L, frequency_code = 1L)
+plfs_filters
+```
+
+## 3. Fetch CPI inflation series
+
+```{r cpi-data}
+cpi <- esankhyiki_data(
+  "CPI",
+  base_year = "2012",
+  series = "Current",
+  year = "2025",
+  state_code = "99",
+  limit = 50L
+)
+head(cpi[, intersect(c("year", "month", "sector", "group", "index", "inflation"), names(cpi))], 10)
+```
+
+## 4. Fetch PLFS labour force participation rates
+
+```{r plfs-data}
+plfs <- esankhyiki_data(
+  "PLFS",
+  indicator_code = 1L,
+  frequency_code = 1L,
+  year = "PLFS 2024",
+  state_code = 99L,
+  limit = 10L
+)
+head(plfs[, intersect(c("year", "state", "sector", "gender", "AgeGroup", "value", "unit"), names(plfs))], 10)
+```
+
+## 5. Save directly to Parquet or DuckDB (R or CLI)
+
+```r
+# Store multiple MoSPI tables in one DuckDB database
+esankhyiki_data(
+  "CPI",
+  base_year = "2012", series = "Current", year = "2025", state_code = "99",
+  all_pages = TRUE, output = "mospi.duckdb", table = "cpi_2025"
+)
+```
+
+Or run the same workflow straight from bash without opening R:
+
+```bash
+mospi stats data CPI base_year=2012 series=Current year=2025 state_code=99 \
+  --all-pages --out cpi_2025.parquet
+
+mospi stats data PLFS indicator_code=1 frequency_code=1 "year=PLFS 2024" state_code=99 \
+  --all-pages --out mospi.duckdb --table plfs_2024
+```

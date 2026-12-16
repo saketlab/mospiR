@@ -5,7 +5,6 @@ title: "Reproduce a published HCES estimate"
 ```{r setup, include=FALSE}
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 
-# pkgdown renders from vignettes/articles/, so the download chunk writes to vignettes/articles/data/hces
 id <- "DDI-IND-MOSPI-NSSO-62Rnd-Sch1.0-2005-06"
 zip_file <- file.path(
   "data", "hces", id,
@@ -13,31 +12,35 @@ zip_file <- file.path(
 )
 ```
 
-In this article we use the Household Consumer Expenditure Survey (HCES) of NSS round 62 (July 2005 to June 2006).
-We perform these steps:
+In this article we reproduce the average monthly per capita consumer expenditure (MPCE) from the Household Consumer Expenditure Survey (HCES) of NSS round 62 (July 2005 to June 2006).
 
-1. Download the CSV files with mospiR.
-2. Read one block with base R.
-3. Calculate the average monthly per capita consumer expenditure (MPCE).
-4. Compare the result with the value in NSS Report No. 523.
+## Find the dataset
 
-All analysis uses only mospiR and base R.
+Start by searching the public catalog with `list_datasets()`.
+No API key is necessary for catalog search.
+
+```{r search}
+library(mospiR)
+
+hces <- list_datasets(query = "Household Consumer Expenditure")
+head(hces[, c("idno", "title", "year_start", "year_end")], 10)
+
+id <- hces$idno[grepl("62Rnd", hces$idno)]
+id
+```
 
 ## Download the CSV archive
 
-`list_files()` shows the files in the dataset.
+`list_files()` shows the files in the dataset (reading `MOSPI_KEY` from `~/.Renviron` automatically).
 The portal supplies the data in five formats: CSV, JSON, SAS, SPSS and Stata.
 
 ```{r download, eval=FALSE}
-library(mospiR)
-api_key <- Sys.getenv("MOSPI_KEY")
-id <- "DDI-IND-MOSPI-NSSO-62Rnd-Sch1.0-2005-06"
-
-files <- list_files(id, api_key)
+files <- list_files(id)
 csv_zip <- grep("_Csv\\.zip$", files$name, value = TRUE)
 csv_zip
 
-zip_file <- download_file(id, csv_zip, file.path("data", "hces", id), api_key,
+zip_file <- download_file(
+  id, csv_zip, file.path("data", "hces", id),
   .files_cache = files
 )
 ```
@@ -76,7 +79,7 @@ These columns are necessary for this article:
 | `State` | State name |
 | `B3_q1` | Household size |
 | `B3_q14` | Monthly per capita expenditure (Rs) |
-| `WGT_SS_Combined` | Multiplier for the central and state samples together |
+| `WGT_SS_Combined` | Combined sub-sample multiplier (Sub-samples 1 and 2 of the Central Sample) |
 
 ```{r peek}
 head(hh[, c("HHID", "Sector", "State", "B3_q1", "B3_q14", "WGT_SS_Combined")])
@@ -94,9 +97,9 @@ round(sapply(split(hh, hh$Sector), avg_mpce))
 
 [NSS Report No. 523](https://mospi.gov.in/sites/default/files/press_release/Press_note_on_NSS_Report_no_523_html.pdf) gives these values for 2005-06:
 Rs 625 in rural India and Rs 1171 in urban India.
-The values from the unit-level data are the same.
+We can reproduce these values here from the unit data.
 
-## Average MPCE by State
+## Average MPCE by state
 
 ```{r states}
 by_state <- sapply(split(hh, hh$Sector), function(s) {
@@ -105,10 +108,10 @@ by_state <- sapply(split(hh, hh$Sector), function(s) {
 round(by_state[order(by_state[, "Rural"]), ])
 ```
 
-The report gives the lowest rural value for Chhattisgarh (Rs 429).
-It gives the lowest urban value for Bihar (Rs 684).
+The report gives the lowest rural value for Chhattisgarh (Rs 429) and the lowest urban value for Bihar (Rs 684).
 
 Some State names in the files are not correct, for example `Andhra Pardesh`, `Gujrat` and `Maharastra`.
+You can normalize them with `standardize_states(hh$State)`.
 
 ## Rounds with CSV files
 

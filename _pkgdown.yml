@@ -29,16 +29,16 @@ template:
       </script>
       <meta name="author" content="Saket Choudhary">
       <meta property="og:type" content="website">
-      <meta property="og:title" content="mospiR - MoSPI Microdata for R">
-      <meta property="og:description" content="R client for the MoSPI Microdata Portal: list datasets and download unit-level survey files.">
+      <meta property="og:title" content="mospiR - MoSPI Microdata and eSankhyiki for R and CLI">
+      <meta property="og:description" content="R client and bash CLI for India's MoSPI Microdata Portal and eSankhyiki aggregate statistics: downloads, DDI codebooks, fixed-width microdata, Parquet/DuckDB export, and public macro indicators.">
       <meta property="og:site_name" content="mospiR">
 
 home:
-  title: "mospiR - MoSPI Microdata for R"
+  title: "mospiR - MoSPI Microdata and eSankhyiki for R and CLI"
 
 navbar:
   structure:
-    left:  [reference, articles]
+    left:  [reference, articles, news]
     right: [search, github, lightswitch]
   components:
     articles:
@@ -46,6 +46,10 @@ navbar:
       menu:
       - text: "Getting started with mospiR"
         href: articles/mospiR.html
+      - text: "Use mospiR from the command line (CLI)"
+        href: articles/cli.html
+      - text: "Query Indian macro and social statistics from eSankhyiki"
+        href: articles/esankhyiki.html
       - text: "Reproduce a published HCES estimate"
         href: articles/hces-mpce.html
     github:
@@ -54,17 +58,50 @@ navbar:
       aria-label: GitHub
 
 reference:
-- title: "Find data"
+- title: "Discover across portals"
   contents:
+  - mospi_search
   - list_datasets
+  - get_metadata
   - list_files
-- title: "Download data"
+- title: "Download, extract, and verify"
   contents:
   - download_file
   - download_dataset
-- title: "Extract data"
-  contents:
   - extract_archive
+  - write_manifest
+  - verify_manifest
+- title: "Codebooks, microdata, and export"
+  contents:
+  - get_ddi
+  - read_ddi
+  - read_layout_excel
+  - find_variables
+  - view_ddi
+  - read_microdata
+  - apply_labels
+  - export_data
+- title: "Indian survey helpers"
+  contents:
+  - compute_multiplier
+  - build_hhid
+  - mospi_states
+  - standardize_states
+- title: "eSankhyiki aggregate statistics"
+  contents:
+  - esankhyiki_datasets
+  - esankhyiki_indicators
+  - esankhyiki_filters
+  - esankhyiki_data
+- title: "Setup, CLI, cache, and diagnostics"
+  contents:
+  - mospi_api_key
+  - install_cli
+  - mospi_cli_path
+  - mospi_sitrep
+  - mospi_cache_dir
+  - mospi_cache_info
+  - mospi_cache_clear
 
 authors:
   Saket Choudhary:
