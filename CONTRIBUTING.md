@@ -4,7 +4,7 @@ Thank you for your interest in contributing to `mospiR`.
 
 ## Reporting bugs or requesting features
 
-- Open an issue at <https://github.com/saketkc/mospiR/issues>.
+- Open an issue at <https://github.com/saketlab/mospiR/issues>.
 - Include your R version, OS, `mospiR::mospi_sitrep()` output (which masks your API key), and a minimal reproducible example.
 - Never paste your `MOSPI_KEY` into issues or pull requests.
 

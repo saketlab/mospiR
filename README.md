@@ -17,7 +17,7 @@ It supports both MoSPI data portals:
 install.packages("mospiR")
 
 # Development version
-remotes::install_github("saketkc/mospiR")
+remotes::install_github("saketlab/mospiR")
 ```
 
 ## Setup

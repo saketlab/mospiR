@@ -7,7 +7,7 @@ authors:
     family-names: Choudhary
     email: saketc@iitb.ac.in
     orcid: "https://orcid.org/0000-0001-5202-7633"
-repository-code: "https://github.com/saketkc/mospiR"
+repository-code: "https://github.com/saketlab/mospiR"
 url: "https://mospir.saketlab.org"
 license: MIT
 version: "0.2.0"

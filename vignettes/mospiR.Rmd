@@ -26,7 +26,7 @@ It supports both the [MoSPI Microdata Portal](https://microdata.gov.in) (unit-le
 install.packages("mospiR")
 
 # Development version
-remotes::install_github("saketkc/mospiR")
+remotes::install_github("saketlab/mospiR")
 ```
 
 ## API key

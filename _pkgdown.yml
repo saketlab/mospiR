@@ -54,7 +54,7 @@ navbar:
         href: articles/hces-mpce.html
     github:
       icon: fab fa-github fa-lg
-      href: https://github.com/saketkc/mospiR
+      href: https://github.com/saketlab/mospiR
       aria-label: GitHub
 
 reference:

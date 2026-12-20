@@ -42,8 +42,8 @@ is set).
 Useful links:
 \itemize{
   \item \url{https://mospir.saketlab.org}
-  \item \url{https://github.com/saketkc/mospiR}
-  \item Report bugs at \url{https://github.com/saketkc/mospiR/issues}
+  \item \url{https://github.com/saketlab/mospiR}
+  \item Report bugs at \url{https://github.com/saketlab/mospiR/issues}
 }
 
 }

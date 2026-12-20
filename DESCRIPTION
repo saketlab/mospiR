@@ -39,7 +39,7 @@ Suggests:
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Config/Needs/website: pkgdown
-URL: https://mospir.saketlab.org, https://github.com/saketkc/mospiR
-BugReports: https://github.com/saketkc/mospiR/issues
+URL: https://mospir.saketlab.org, https://github.com/saketlab/mospiR
+BugReports: https://github.com/saketlab/mospiR/issues
 Roxygen: list(markdown = TRUE)
 Config/roxygen2/version: 8.1.2
