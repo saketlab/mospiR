@@ -22,6 +22,14 @@
 #'   this many seconds (default `60L`).
 #' * `mospiR.max_ddi_bytes`: Maximum local DDI XML file size in bytes (default
 #'   `100 * 1024^2`).
+#' * `mospiR.keys`: Named character vector or named list mapping dataset
+#'   `idno` codes, numeric portal IDs, or survey shorthand names to API keys.
+#' * `mospiR.key_fallback`: If `TRUE` (default), `list_files()`,
+#'   `download_file()`, and `download_dataset()` try the next key for the
+#'   dataset when the portal rejects the first key. `MOSPI_KEY_FALLBACK=false` also
+#'   turns this off.
+#' * `mospiR.max_key_attempts`: Maximum distinct keys to try per request when
+#'   `mospiR.key_fallback` is `TRUE` (default `10L`).
 #' * `mospiR.cache`: Set `TRUE` to enable persistent disk caching under
 #'   [mospi_cache_dir()] (default `FALSE`; also enabled when `MOSPI_CACHE_DIR`
 #'   is set).

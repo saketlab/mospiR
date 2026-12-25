@@ -14,14 +14,14 @@ apply_labels(
   keep_unlabelled = TRUE,
   output = NULL,
   table = "microdata",
-  overwrite = TRUE,
+  overwrite = !isTRUE(append),
   append = FALSE
 )
 }
 \arguments{
 \item{data}{A data frame.}
 
-\item{ddi}{A \code{mospi_ddi} object from \code{\link[=get_ddi]{get_ddi()}} or \code{\link[=read_ddi]{read_ddi()}}.}
+\item{ddi}{A \code{mospi_ddi} object from \code{\link[=get_codebook]{get_codebook()}} or \code{\link[=read_ddi]{read_ddi()}}.}
 
 \item{file}{Data file name or \code{file_id} within \code{ddi}. Not needed when the
 codebook lists only one file.}
@@ -46,11 +46,11 @@ unlabelled codes into \code{NA}.}
 \item{table}{Table name when \code{output} is a DuckDB database. Default is
 \code{"microdata"}.}
 
-\item{overwrite}{If \code{TRUE} (default), replace an existing \code{output} file or
+\item{overwrite}{If \code{TRUE} (default, unless \code{append = TRUE}), replace an existing \code{output} file or
 DuckDB table.}
 
-\item{append}{If \code{TRUE}, append rows to an existing DuckDB table (requires
-\code{overwrite = FALSE}). Default is \code{FALSE}.}
+\item{append}{If \code{TRUE}, append rows to an existing DuckDB table.
+Default is \code{FALSE}.}
 }
 \value{
 A data frame with value and variable labels applied, or \code{NULL} on

@@ -7,7 +7,7 @@
 mospiR is an R client and bash CLI for India's Ministry of Statistics and Programme Implementation (MoSPI).
 It supports both MoSPI data portals:
 
-- [MoSPI Microdata Portal](https://microdata.gov.in): search unit-level surveys, inspect metadata, download files  parse DDI codebooks, and read and label fixed-width microdata.
+- [MoSPI Microdata Portal](https://microdata.gov.in): search unit-level surveys, inspect metadata, download files, parse DDI codebooks, and read and label fixed-width microdata.
 - [eSankhyiki Portal](https://esankhyiki.mospi.gov.in): query aggregate official statistics datasets (PLFS, CPI, WPI, IIP, NAS/GDP, ASI, HCES, NFHS, UDISE, NSS 71–80, Energy, Environment, and more) via MoSPI's public MCP endpoint. This does not require an API key.
 
 ## Installation
@@ -22,18 +22,33 @@ remotes::install_github("saketlab/mospiR")
 
 ## Setup
 
-Catalog search (`list_datasets()`), study metadata (`get_metadata()`), and DDI codebooks (`get_ddi()`) use public portal endpoints. They do not need an API key.
+Catalog search (`list_datasets()`), study metadata (`get_metadata()`), DDI codebooks (`get_codebook()`), and eSankhyiki queries (`esankhyiki_*()`) do not need an API key.
 
-To list and download survey files:
+To list and download files from the Microdata Portal, MoSPI requires a separate API key for each dataset:
 
-1. Get an API key from [microdata.gov.in](https://microdata.gov.in).
-2. Add the key to `~/.Renviron` and start R again:
+1. Sign in at [microdata.gov.in](https://microdata.gov.in).
+2. Open the **Get Microdata** tab for the dataset (or run `mospi_key_url("DDI-IND-NSO-ASI-2020-21", browse = TRUE)`).
+3. Generate an API key for that dataset.
+4. Save the key in `mospiR` or in `~/.Renviron`:
+
+```r
+# Option A: save to the local mospiR key store (0600 permissions, shared with the CLI)
+mospi_key_set("DDI-IND-NSO-ASI-2020-21", "your-dataset-key", persist = TRUE)
+
+# List configured keys (masked)
+mospi_key_list()
+```
+
+Or add per-dataset environment variables to `~/.Renviron` (using the numeric portal `id`, uppercase sanitized `idno`, or a unique survey shorthand) and start R again:
 
 ```
-MOSPI_KEY=your-key-here
+MOSPI_KEY_NHTS=your-nhts-key
+MOSPI_KEY_HCES_2023_24=your-hces-2023-24-key
+MOSPI_KEY_HCES=your-hces-key
+MOSPI_KEY_275=your-asi-2020-21-key
 ```
 
-Functions read `MOSPI_KEY` (or `MOSPI_API_KEY`) automatically through `mospi_api_key()`. You can also pass `api_key` directly.
+`MOSPI_<NAME>_KEY` variables also work. `mospiR` tries keys in this order: exact `idno` or numeric `id`, unique shorthand (`MOSPI_KEY_HCES_2023_24`), survey family (`MOSPI_KEY_HCES`), global `MOSPI_KEY`, then keys with a name that matches no dataset (`MOSPI_BACKUP_KEY`). It does not send a key that you saved for a different dataset. It makes up to 10 attempts (turn off with `options(mospiR.key_fallback = FALSE)`). If the portal rejects all keys, `mospiR` prints the portal error and the **Get Microdata** link for that dataset.
 
 ## Usage
 
@@ -86,13 +101,28 @@ verify_manifest("data/nss68")
 extract_archive("data/nss68/Nss68_1.0_Type2_new format.rar")
 ```
 
+### Calculate statistics without reading the full file into memory
+
+`open_microdata()` downloads the CSV archive of a survey one time, converts it to Parquet, and deletes the raw files. You need an API key for the dataset and the packages `dplyr`, `dbplyr`, `duckdb`, `DBI`, and `xml2`.
+
+```r
+library(dplyr)
+
+# Mean household size by state
+hh <- open_microdata("DDI-IND-MOSPI-NSS-HCES23-24", file = "LEVEL - 03", dir = "data")
+hh |>
+  group_by(State) |>
+  summarise(size = sum(HH_Size_FDQ * Multiplier, na.rm = TRUE) / sum(Multiplier, na.rm = TRUE)) |>
+  collect()
+```
+
 ### Read DDI codebooks, fixed-width files, and value labels
 
 Install the optional `xml2` package (`install.packages("xml2")`) to work with DDI codebooks.
 
 ```r
 # Download and parse a DDI codebook (no API key needed)
-ddi <- get_ddi("DDI-IND-CSO-PLFS-2020-21")
+ddi <- get_codebook("DDI-IND-CSO-PLFS-2020-21")
 ddi
 
 # Search variables by name, label, question text, or category labels
@@ -160,15 +190,25 @@ ln -sf "$(Rscript -e 'cat(mospiR::mospi_cli_path())')" ~/.local/bin/mospi
 
 Then run microdata or eSankhyiki commands straight from the terminal:
 
+![Terminal output of mospi search for NHTS, HCES 2023, and AIDIS](man/figures/cli-search.png)
+
+![Terminal output of mospi key url, mospi download, and mospi manifest verify for HCES 2023-24](man/figures/cli-download.png)
+
 ```bash
 # Microdata catalog and DDI variable search (no API key needed)
+mospi search NHTS
 mospi datasets --query PLFS
 mospi info DDI-IND-CSO-PLFS-2020-21
 mospi vars DDI-IND-CSO-PLFS-2020-21 education --format csv
 
+# Manage per-dataset API keys (the CLI reads the key from a prompt or stdin)
+mospi key url "HCES 2023-24"
+mospi key set "HCES 2023-24"
+mospi key list
+
 # Download, verify, extract, and convert fixed-width microdata to CSV, Parquet, or DuckDB
-mospi download DDI-IND-NSO-ASI-2020-21 data/asi --pattern 'Csv\.zip$' --manifest
-mospi manifest verify data/asi
+mospi download DDI-IND-MOSPI-NSS-HCES23-24 data/hces-2023-24 --pattern '\.(xml|xlsx)$' --manifest
+mospi manifest verify data/hces-2023-24
 mospi extract data/asi/ASI_DATA_2020_21_CSV.zip
 mospi read data/raw.txt --ddi 206 --file hhrv --label --out hhrv.parquet
 mospi read data/raw.txt --ddi 206 --file hhrv --label --out mospi.duckdb --table plfs_hhrv
@@ -212,9 +252,19 @@ mospi_cache_info()
 mospi_sitrep()
 ```
 
+## Articles
+
+Documentation and guides are available at <https://mospir.saketlab.org>:
+
+- [Getting started with mospiR](https://mospir.saketlab.org/articles/mospiR.html)
+- [Use mospiR from the command line (CLI)](https://mospir.saketlab.org/articles/cli.html)
+- [Query Indian macro and social statistics from eSankhyiki](https://mospir.saketlab.org/articles/esankhyiki.html)
+- [Reproduce a published HCES estimate](https://mospir.saketlab.org/articles/hces-mpce.html)
+- [Map household expenditure by NSS region](https://mospir.saketlab.org/articles/nss-regions.html)
+
 ## Indian public data ecosystem
 
-Checkout our related packages:
+See our related packages:
 
 - [nesstarR](https://nesstarr.saketlab.org): Native C reader for `.Nesstar` binary survey archives (CRAN)
 - [censusindia](https://censusindia.saketlab.org): Indian Census boundaries and tables (CRAN)

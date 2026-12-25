@@ -1,7 +1,7 @@
 Package: mospiR
 Type: Package
 Title: Client for India's 'MoSPI' Microdata and 'eSankhyiki' Portals
-Version: 0.2.0
+Version: 0.3.0
 Authors@R:
     person("Saket", "Choudhary", , "saketc@iitb.ac.in", role = c("aut", "cre"),
            comment = c(ORCID = "0000-0001-5202-7633"))
@@ -28,6 +28,8 @@ Suggests:
     archive,
     arrow,
     DBI,
+    dbplyr,
+    dplyr,
     duckdb,
     knitr,
     nanoparquet,
@@ -38,7 +40,7 @@ Suggests:
     xml2
 VignetteBuilder: knitr
 Config/testthat/edition: 3
-Config/Needs/website: pkgdown
+Config/Needs/website: pkgdown, ggplot2, scales, sf
 URL: https://mospir.saketlab.org, https://github.com/saketlab/mospiR
 BugReports: https://github.com/saketlab/mospiR/issues
 Roxygen: list(markdown = TRUE)

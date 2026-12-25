@@ -37,12 +37,17 @@
 
 #' Download and parse a DDI codebook from the MoSPI portal
 #'
-#' Gets the DDI-Codebook XML for a dataset from the public NADA metadata
-#' endpoint and parses it with [read_ddi()].
+#' A codebook tells you what each column of a survey file contains: the
+#' position, the name, the question, and the meaning of each code. MoSPI
+#' publishes codebooks as XML files in the DDI (Data Documentation Initiative)
+#' format. `get_codebook()` gets this file and parses it with [read_ddi()].
+#' `get_ddi()` is the same function.
+#'
 #' No API key is necessary for either a numeric portal `id` or a string `idno`.
 #'
-#' @param dataset_id Numeric portal `id` (for example `206`) or dataset `idno`
-#'   (for example `"DDI-IND-CSO-PLFS-2020-21"`).
+#' @param dataset_id Numeric portal `id` (for example `206`), dataset `idno`
+#'   (for example `"DDI-IND-CSO-PLFS-2020-21"`), or a survey name that matches
+#'   one dataset (for example `"NHTS"`).
 #' @param dest_path Optional local path to save the raw DDI XML file. If `NULL`
 #'   (default), the XML is parsed from a temporary file and removed.
 #'
@@ -52,9 +57,9 @@
 #' @export
 #'
 #' @examplesIf nzchar(Sys.getenv("MOSPI_KEY"))
-#' ddi <- get_ddi("DDI-IND-CSO-PLFS-2020-21")
+#' ddi <- get_codebook("DDI-IND-CSO-PLFS-2020-21")
 #' ddi
-get_ddi <- function(dataset_id, dest_path = NULL) {
+get_codebook <- function(dataset_id, dest_path = NULL) {
   if (!.require_xml2()) {
     return(NULL)
   }
@@ -83,7 +88,7 @@ get_ddi <- function(dataset_id, dest_path = NULL) {
         TRUE
       },
       error = function(e) {
-        message("Cannot download DDI codebook for '", dataset_id, "': ", conditionMessage(e))
+        message("Cannot download DDI codebook for '", num_id, "': ", conditionMessage(e))
         FALSE
       }
     )
@@ -109,7 +114,7 @@ get_ddi <- function(dataset_id, dest_path = NULL) {
       TRUE
     },
     error = function(e) {
-      message("Cannot download DDI codebook for '", dataset_id, "': ", conditionMessage(e))
+      message("Cannot download DDI codebook for '", num_id, "': ", conditionMessage(e))
       FALSE
     }
   )
@@ -118,6 +123,10 @@ get_ddi <- function(dataset_id, dest_path = NULL) {
   }
   read_ddi(tmp)
 }
+
+#' @rdname get_codebook
+#' @export
+get_ddi <- get_codebook
 
 .xml_has_entity_decl <- function(path) {
   con <- tryCatch(file(path, open = "rb"), error = function(e) NULL)
@@ -406,8 +415,8 @@ print.mospi_ddi <- function(x, ...) {
   meta_parts <- c(
     if (.is_nonempty_string(x$idno)) cli::col_cyan(x$idno) else NULL,
     cli::col_silver(paste0(
-      nrow(x$files), " files  ", .ui_sym("bullet"), "  ",
-      format(nrow(x$variables), big.mark = ","), " variables  ", .ui_sym("bullet"), "  ",
+      nrow(x$files), " files   ",
+      format(nrow(x$variables), big.mark = ","), " variables   ",
       format(nrow(x$values), big.mark = ","), " value labels"
     ))
   )
@@ -424,7 +433,7 @@ print.mospi_ddi <- function(x, ...) {
 
 .resolve_ddi_file <- function(ddi, file = NULL) {
   if (!inherits(ddi, "mospi_ddi")) {
-    message("ddi must be a mospi_ddi object from get_ddi() or read_ddi().")
+    message("ddi must be a mospi_ddi object from get_codebook() or read_ddi().")
     return(NULL)
   }
   files <- ddi$files
@@ -466,7 +475,7 @@ print.mospi_ddi <- function(x, ...) {
 #' category value labels. Pass a named list of `mospi_ddi` objects to compare
 #' variables across survey rounds.
 #'
-#' @param ddi A `mospi_ddi` object from [get_ddi()] or [read_ddi()], or a list
+#' @param ddi A `mospi_ddi` object from [get_codebook()] or [read_ddi()], or a list
 #'   of `mospi_ddi` objects.
 #' @param pattern Search text (or regular expression if `fixed = FALSE`).
 #'   Upper case and lower case letters are equal.

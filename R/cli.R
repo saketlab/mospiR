@@ -142,7 +142,7 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
   paste(
     c(
       .ui_banner(
-        paste0("mospiR ", ver, "  ", .ui_sym("bullet"), "  MoSPI CLI"),
+        paste0("mospiR ", ver, "   MoSPI CLI"),
         paste0("Microdata (", md_link, ")  &  eSankhyiki (", es_link, ")")
       ),
       "",
@@ -152,8 +152,9 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
       cmd_row("search <query>", "Search both portals (supports acronyms like NHTS, HCES, AIDIS)"),
       cmd_row("datasets [--query TEXT] [--page N]", "List or filter the public microdata catalog (no key)"),
       cmd_row("info <dataset_id>", "Show study metadata card and portal link (no key)"),
-      cmd_row("files <dataset_id>", "List downloadable files for a dataset (needs MOSPI_KEY)"),
+      cmd_row("files <dataset_id>", "List downloadable files for a dataset (needs dataset key)"),
       cmd_row("download <id_or_query> [dir]", "Download dataset files (defaults to ./<id>; --file, --pattern, --manifest)"),
+      cmd_row("key <url|set|list|remove> [id]", "Manage per-dataset MoSPI API keys (from Get Microdata tab)"),
       cmd_row("extract <archive> [--dir DIR]", "Extract .zip/.rar/.7z safely with unar fallback"),
       cmd_row("manifest <write|verify> <dir>", "Write or verify MD5 checksum manifests"),
       cmd_row("ddi <id_or_xml> [--save FILE.xml]", "Summarize or save a DDI-Codebook XML (no key)"),
@@ -174,7 +175,7 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
       cmd_row("--no-color | --help, -h | --version, -v", "Disable ANSI styling, show help, or print version"),
       "",
       cli::col_silver(paste0(
-        "Tip: Set MOSPI_KEY in ~/.Renviron (or shell env) for downloads, MOSPI_CACHE=true for disk cache. Docs: ",
+        "Tip: MoSPI uses per-dataset API keys. Run 'mospi key url <id>' then 'mospi key set <id>' (or set MOSPI_KEY_<id>). Docs: ",
         docs_link
       ))
     ),
@@ -316,7 +317,7 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
     if (fmt %in% c("csv", "tsv", "json", "parquet", "duckdb")) {
       pf <- .preflight_export(
         path = out, format = fmt, table = table,
-        overwrite = !isTRUE(append), append = isTRUE(append)
+        append = isTRUE(append)
       )
       if (is.null(pf)) {
         return(FALSE)
@@ -355,7 +356,6 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
       path = out,
       format = fmt,
       table = table,
-      overwrite = !isTRUE(append),
       append = isTRUE(append)
     )
     return(if (is.null(written)) 1L else 0L)
@@ -433,8 +433,19 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
   if (file.exists(target) && !dir.exists(target)) {
     read_ddi(target)
   } else {
-    get_ddi(target, dest_path = save_path)
+    get_codebook(target, dest_path = save_path)
   }
+}
+
+.cli_read_secret_line <- function(prompt = NULL) {
+  if (.is_nonempty_string(prompt)) {
+    cat(prompt, file = stderr())
+    flush(stderr())
+  }
+  con <- file("stdin", open = "r")
+  on.exit(close(con), add = TRUE)
+  line <- suppressWarnings(readLines(con, n = 1L, warn = FALSE))
+  if (length(line) == 0L) "" else trimws(line[1L])
 }
 
 .cli_main <- function(args = commandArgs(trailingOnly = TRUE)) {
@@ -459,7 +470,7 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
   bool_flags <- c(
     "overwrite", "manifest", "in-values", "regex", "apply-decimals",
     "label", "all-pages", "refresh", "append", "stream", "check-network",
-    "no-color", "no-progress", "help", "h"
+    "no-color", "no-progress", "stdin", "help", "h"
   )
   val_flags <- c(
     "query", "page", "format", "out", "table", "api-key", "file",
@@ -480,7 +491,7 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
   }
 
   if (!is.null(opts[["api-key"]])) {
-    message("Warning: passing --api-key on the command line may expose your key in process lists or shell history. Prefer setting MOSPI_KEY in ~/.Renviron.")
+    message("Warning: passing --api-key on the command line may expose your key in process lists or shell history. Prefer 'mospi key set <dataset_id>' or setting MOSPI_KEY_<id> in ~/.Renviron.")
   }
 
   emit_tbl <- function(obj, default_table, default_format = "table") {
@@ -508,18 +519,21 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
     if (shell == "bash") {
       cat(paste(c(
         "_mospi_completions() {",
-        "  local cur prev cmds stats_cmds manifest_cmds",
+        "  local cur prev cmds stats_cmds manifest_cmds key_cmds",
         "  cur=\"${COMP_WORDS[COMP_CWORD]}\"",
         "  prev=\"${COMP_WORDS[COMP_CWORD-1]}\"",
-        "  cmds=\"search datasets info files download extract manifest ddi vars read stats sitrep completion --help --version\"",
+        "  cmds=\"search datasets info files download key extract manifest ddi vars read stats sitrep completion --help --version\"",
         "  stats_cmds=\"datasets indicators filters data\"",
         "  manifest_cmds=\"write verify\"",
+        "  key_cmds=\"url set list remove\"",
         "  if [[ $COMP_CWORD -eq 1 ]]; then",
         "    COMPREPLY=($(compgen -W \"$cmds\" -- \"$cur\"))",
         "  elif [[ ${COMP_WORDS[1]} == stats && $COMP_CWORD -eq 2 ]]; then",
         "    COMPREPLY=($(compgen -W \"$stats_cmds\" -- \"$cur\"))",
         "  elif [[ ${COMP_WORDS[1]} == manifest && $COMP_CWORD -eq 2 ]]; then",
         "    COMPREPLY=($(compgen -W \"$manifest_cmds\" -- \"$cur\"))",
+        "  elif [[ (${COMP_WORDS[1]} == key || ${COMP_WORDS[1]} == keys) && $COMP_CWORD -eq 2 ]]; then",
+        "    COMPREPLY=($(compgen -W \"$key_cmds\" -- \"$cur\"))",
         "  elif [[ $prev == --format ]]; then",
         "    COMPREPLY=($(compgen -W \"table csv tsv json parquet duckdb\" -- \"$cur\"))",
         "  fi",
@@ -532,13 +546,15 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
       cat(paste(c(
         "#compdef mospi",
         "_mospi() {",
-        "  local -a cmds stats_cmds manifest_cmds",
-        "  cmds=('search:Search both portals' 'datasets:List microdata datasets' 'info:Show study metadata' 'files:List dataset files' 'download:Download dataset files' 'extract:Extract archive safely' 'manifest:Write or verify checksums' 'ddi:Inspect DDI codebook' 'vars:Search DDI variables' 'read:Read fixed-width microdata' 'stats:Query eSankhyiki statistics' 'sitrep:Show diagnostics' 'completion:Print shell completion')",
+        "  local -a cmds stats_cmds manifest_cmds key_cmds",
+        "  cmds=('search:Search both portals' 'datasets:List microdata datasets' 'info:Show study metadata' 'files:List dataset files' 'download:Download dataset files' 'key:Manage per-dataset API keys' 'extract:Extract archive safely' 'manifest:Write or verify checksums' 'ddi:Inspect DDI codebook' 'vars:Search DDI variables' 'read:Read fixed-width microdata' 'stats:Query eSankhyiki statistics' 'sitrep:Show diagnostics' 'completion:Print shell completion')",
         "  stats_cmds=('datasets:List eSankhyiki datasets' 'indicators:List dataset indicators' 'filters:List valid filter codes' 'data:Fetch statistical data')",
         "  manifest_cmds=('write:Write checksum manifest' 'verify:Verify checksum manifest')",
+        "  key_cmds=('url:Show dataset Get Microdata URL' 'set:Save dataset API key' 'list:List configured API keys' 'remove:Remove saved API key')",
         "  if (( CURRENT == 2 )); then _describe 'command' cmds",
         "  elif [[ $words[2] == stats ]] && (( CURRENT == 3 )); then _describe 'stats command' stats_cmds",
         "  elif [[ $words[2] == manifest ]] && (( CURRENT == 3 )); then _describe 'manifest command' manifest_cmds",
+        "  elif [[ $words[2] == key || $words[2] == keys ]] && (( CURRENT == 3 )); then _describe 'key command' key_cmds",
         "  fi",
         "}",
         "compdef _mospi mospi"
@@ -546,6 +562,83 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
       return(0L)
     }
     message("Usage: mospi completion <bash|zsh>")
+    return(1L)
+  }
+
+  if (cmd %in% c("key", "keys")) {
+    if (length(pos) < 1L) {
+      message("Usage: mospi key <url|set|list|remove> [dataset_id]")
+      return(1L)
+    }
+    subcmd <- tolower(pos[1L])
+    subpos <- pos[-1L]
+
+    if (subcmd == "url") {
+      if (length(subpos) < 1L) {
+        message("Usage: mospi key url <dataset_id> [--format table|json] [--out FILE]")
+        return(1L)
+      }
+      if (!preflight_tbl("key_url", tabular = FALSE)) {
+        return(1L)
+      }
+      target_id <- paste(subpos, collapse = " ")
+      u <- mospi_key_url(target_id, browse = FALSE)
+      if (is.null(u)) {
+        return(1L)
+      }
+      fmt <- .cli_infer_format(opts$format, opts$out, default = "table")
+      if (fmt == "json" || !is.null(opts$out)) {
+        return(.cli_emit(list(dataset_id = target_id, microdata_url = u), format = fmt, out = opts$out))
+      }
+      cat(u, "\n", sep = "")
+      return(0L)
+    }
+
+    if (subcmd == "set") {
+      if (length(subpos) < 1L) {
+        message("Usage: mospi key set <dataset_id> [--stdin]")
+        return(1L)
+      }
+      # no survey name has a word this long
+      has_key <- length(subpos) > 1L &&
+        (!.is_shorthand_key_id(subpos[1L]) || any(nchar(subpos[-1L]) >= 16L))
+      if (has_key) {
+        message(
+          "Give only the dataset ID. Do not write the key in the command, because the shell history keeps it. ",
+          "Run 'mospi key set ", subpos[1L], "', then enter the key."
+        )
+        return(1L)
+      }
+      target_id <- paste(subpos, collapse = " ")
+      key_val <- if (!is.null(opts[["api-key"]])) {
+        opts[["api-key"]]
+      } else {
+        prompt <- if (isTRUE(opts$stdin)) NULL else paste0("Enter MoSPI API key for ", target_id, ": ")
+        .cli_read_secret_line(prompt = prompt)
+      }
+      ok <- mospi_key_set(target_id, api_key = key_val, persist = TRUE)
+      return(if (isTRUE(ok)) 0L else 1L)
+    }
+
+    if (subcmd == "list") {
+      if (!preflight_tbl("keys")) {
+        return(1L)
+      }
+      df <- mospi_key_list()
+      return(emit_tbl(df, "keys"))
+    }
+
+    if (subcmd %in% c("remove", "rm")) {
+      if (length(subpos) < 1L) {
+        message("Usage: mospi key remove <dataset_id>")
+        return(1L)
+      }
+      target_id <- paste(subpos, collapse = " ")
+      ok <- mospi_key_remove(target_id, persist = TRUE)
+      return(if (isTRUE(ok)) 0L else 1L)
+    }
+
+    message("Unknown key command '", subcmd, "'. Use url, set, list, or remove.")
     return(1L)
   }
 
@@ -611,7 +704,7 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
 
   if (cmd == "files") {
     if (length(pos) < 1L) {
-      message("Usage: mospi files <dataset_id> [--format table|csv|tsv|json|parquet|duckdb] [--out FILE]")
+      message("Usage: mospi files <dataset_id_or_query> [--format table|csv|tsv|json|parquet|duckdb] [--out FILE]")
       return(1L)
     }
     if (!preflight_tbl("files")) {
@@ -654,22 +747,21 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
     }
 
     ds_id <- raw_target
-    looks_direct <- grepl("^[0-9]+$", raw_target) ||
-      grepl("^(DDI|IND)-", raw_target, ignore.case = TRUE)
+    looks_direct <- !.is_shorthand_key_id(raw_target)
 
     if (!looks_direct) {
-      hits <- suppressMessages(list_datasets(query = raw_target))
-      if (is.data.frame(hits) && nrow(hits) > 0L && "idno" %in% names(hits)) {
-        exact <- which(tolower(hits$idno) == tolower(raw_target))
-        if (length(exact) == 1L) {
-          ds_id <- hits$idno[exact]
-        } else if (nrow(hits) == 1L) {
-          ds_id <- hits$idno[1L]
-          message("Matched dataset: ", ds_id, " (", hits$title[1L], ")")
-        } else {
-          show_matches(hits, raw_target)
-          return(1L)
+      r <- .resolve_shorthand_dataset(raw_target)
+      if (identical(r$status, "unique")) {
+        ds_id <- r$idno
+        if (.is_nonempty_string(r$title)) {
+          message("Matched dataset: ", ds_id, " (", r$title, ")")
         }
+      } else if (identical(r$status, "ambiguous")) {
+        show_matches(r$hits, raw_target)
+        return(1L)
+      } else if (identical(r$status, "unavailable")) {
+        message("Cannot get the dataset catalog to look up '", raw_target, "'. Try again later, or use a dataset ID.")
+        return(1L)
       } else {
         message("No microdata dataset matched '", raw_target, "'. Run 'mospi search ", raw_target, "' to explore both portals.")
         return(1L)
@@ -706,6 +798,9 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
         manifest = isTRUE(opts$manifest),
         progress = !isTRUE(opts[["no-progress"]])
       )
+      if (length(res) > 0L && !is.null(attr(res, "failed"))) {
+        return(1L)
+      }
       ok <- length(res) > 0L
     }
 
@@ -772,7 +867,7 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
     return(1L)
   }
 
-  if (cmd == "ddi") {
+  if (cmd %in% c("ddi", "codebook")) {
     if (length(pos) < 1L) {
       message("Usage: mospi ddi <dataset_id_or_xml> [--save FILE.xml] [--format table|json] [--out FILE]")
       return(1L)
@@ -857,7 +952,6 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
         output = opts$out,
         format = opts$format,
         table = tbl,
-        overwrite = !isTRUE(opts$append),
         append = isTRUE(opts$append),
         labels = isTRUE(opts$label),
         stream = TRUE
@@ -983,7 +1077,8 @@ install_cli <- function(dir = NULL, name = "mospi", force = FALSE) {
       if (is.null(df)) {
         return(1L)
       }
-      return(emit_tbl(df, tolower(subpos[1L])))
+      code <- emit_tbl(df, tolower(subpos[1L]))
+      return(if (isTRUE(attr(df, "incomplete"))) 1L else code)
     }
 
     message("Unknown stats command '", subcmd, "'. Use datasets, indicators, filters, or data.")

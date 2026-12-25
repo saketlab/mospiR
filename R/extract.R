@@ -203,13 +203,16 @@
 #' does not make `dir`. Files in `dir` that have the same paths as extracted
 #' files are replaced; other files inside existing subdirectories are kept.
 #'
-#' @param path Path of the archive file.
+#' @param path Path of the archive file, or a vector of paths, such as the
+#'   result of [download_dataset()].
 #' @param dir Destination directory. Defaults to a directory next to `path`
 #'   with the archive extension removed. The function makes the directory if it
 #'   does not exist.
 #'
 #' @return A character vector of the paths of the extracted files, as an
-#'   invisible value. `NULL` if extraction is not successful.
+#'   invisible value. `NULL` if extraction is not successful. If you give more
+#'   than one archive, the result has only the files from archives that the
+#'   function can extract.
 #' @export
 #'
 #' @examplesIf requireNamespace("archive", quietly = TRUE)
@@ -222,6 +225,9 @@
 #' extract_archive(zip_file, out_dir)
 #' unlink(c(src_dir, zip_file, out_dir), recursive = TRUE)
 extract_archive <- function(path, dir = tools::file_path_sans_ext(path)) {
+  if (is.character(path) && length(path) > 1L) {
+    return(invisible(unlist(Map(extract_archive, path, dir), use.names = FALSE)))
+  }
   if (!.is_nonempty_string(path)) {
     message("path must be a single non-empty character string.")
     return(invisible(NULL))

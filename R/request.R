@@ -36,6 +36,11 @@ NULL
   sub("/api$", "", b)
 }
 
+.microdata_url <- function(numeric_id) {
+  root <- .portal_root()
+  if (is.null(root)) NULL else paste0(root, "/catalog/", numeric_id, "/get-microdata")
+}
+
 .clear_cache <- function() {
   rm(list = ls(envir = .mospi_cache, all.names = TRUE), envir = .mospi_cache)
   invisible(NULL)
@@ -49,46 +54,6 @@ NULL
     unlink(to)
   }
   file.rename(from, to)
-}
-
-#' Read the MoSPI API key from the environment
-#'
-#' Reads the API key from the `MOSPI_KEY` environment variable.
-#' If `MOSPI_KEY` is not set, the function checks `MOSPI_API_KEY`.
-#' Add `MOSPI_KEY=your-key-here` to `~/.Renviron` so you do not have to pass
-#' the key in every function call.
-#'
-#' @return A single character string with the API key, or `NULL` if no key is
-#'   set.
-#' @export
-#'
-#' @examples
-#' key <- mospi_api_key()
-#' is.character(key) || is.null(key)
-mospi_api_key <- function() {
-  key <- Sys.getenv("MOSPI_KEY", unset = "")
-  if (!nzchar(key)) {
-    key <- Sys.getenv("MOSPI_API_KEY", unset = "")
-  }
-  if (!nzchar(key)) {
-    message(
-      "MoSPI API key is not set. Add MOSPI_KEY=your-key to ~/.Renviron ",
-      "or pass api_key directly."
-    )
-    return(NULL)
-  }
-  key
-}
-
-.resolve_api_key <- function(api_key = NULL) {
-  if (is.null(api_key)) {
-    return(mospi_api_key())
-  }
-  if (!.is_nonempty_string(api_key)) {
-    message("api_key must be a non-empty character string.")
-    return(NULL)
-  }
-  api_key
 }
 
 .url_segment <- function(x) {
@@ -312,7 +277,7 @@ mospi_api_key <- function() {
         max_tries = MAX_RETRIES,
         retry_on_failure = FALSE,
         is_transient = function(resp) {
-          resp_status(resp) %in% c(401L, 429L, 500L, 502L, 503L, 504L)
+          resp_status(resp) %in% c(429L, 500L, 502L, 503L, 504L)
         },
         backoff = function(attempt) retry_delay * (2^(attempt - 1))
       )
@@ -331,6 +296,14 @@ mospi_api_key <- function() {
 
     resp <- tryCatch(
       req_perform(req, path = path),
+      httr2_http = function(e) {
+        # httr2 writes the error body to path; move it into the condition
+        if (!is.null(path) && file.exists(path)) {
+          e$resp$body <- readBin(path, "raw", file.size(path))
+          unlink(path)
+        }
+        stop(e)
+      },
       finally = if (!is.null(pb)) pb$close()
     )
     status <- resp_status(resp)

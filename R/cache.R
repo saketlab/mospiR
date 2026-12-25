@@ -56,6 +56,8 @@ mospi_cache_dir <- function() {
   tools::R_user_dir("mospiR", "cache")
 }
 
+.catalog_cache_key <- function(base) paste0("catalog:public:", base)
+
 .cache_get <- function(key, refresh = FALSE) {
   if (isTRUE(refresh)) {
     return(NULL)

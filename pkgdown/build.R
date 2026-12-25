@@ -1,6 +1,7 @@
 # Local site build:
 #   Rscript pkgdown/build.R
-# Needs MOSPI_KEY: the vignettes call the live API, and the HCES article downloads the NSS 62 CSV zip when it is missing.
+# Needs keys: MOSPI_KEY_277 (vignette), MOSPI_KEY_110 (CLI article), and, when vignettes/articles/data
+# does not have the data, MOSPI_KEY_110 (HCES article) and MOSPI_KEY_237 (NSS region article).
 
 # pkgdown renders every top-level .md as a public page; agent notes are internal
 notes <- c("CLAUDE.md", "AGENTS.md", "HANDOFF.md")

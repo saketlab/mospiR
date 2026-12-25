@@ -172,26 +172,24 @@ test_that("CLI download supports optional dir, single-match acronym resolution, 
   old_wd <- setwd(td)
   withr::defer(setwd(old_wd))
 
+  isolate_keys()
   seen_calls <- list()
+  catalog <- data.frame(
+    id = c("310", "237", "2", "1"),
+    idno = c(
+      "DDI-IND-NSO-DTES-2025-26", "DDI-IND-MOSPI-NSS-HCES23-24",
+      "DDI-IND-NSSO-66-SCHEDULE-1.0T2", "DDI-IND-NSSO-66-SCHEDULE-1.0T1"
+    ),
+    title = c(
+      "National Household Travel Survey", "Household Consumption Expenditure Survey: 2023-24",
+      "HCES Type 2", "HCES Type 1"
+    ),
+    year_start = c(2025L, 2023L, 2009L, 2009L),
+    year_end = c(2026L, 2024L, 2010L, 2010L)
+  )
   local_mocked_bindings(
     list_datasets = function(query = NULL, ...) {
-      if (identical(query, "NHTS")) {
-        data.frame(
-          idno = "DDI-IND-NSO-DTES-2025-26",
-          title = "National Household Travel Survey",
-          year_start = 2025L, year_end = 2026L,
-          stringsAsFactors = FALSE
-        )
-      } else if (identical(query, "HCES") || identical(query, "DDI-IND-NSSO-66-SCHEDULE-1.0T")) {
-        data.frame(
-          idno = c("DDI-IND-NSSO-66-SCHEDULE-1.0T2", "DDI-IND-NSSO-66-SCHEDULE-1.0T1"),
-          title = c("HCES Type 2", "HCES Type 1"),
-          year_start = c(2009L, 2009L), year_end = c(2010L, 2010L),
-          stringsAsFactors = FALSE
-        )
-      } else {
-        data.frame()
-      }
+      if (is.null(query)) catalog else .filter_catalog_df(catalog, query)
     },
     download_dataset = function(dataset_id, folder_path, ...) {
       seen_calls[[length(seen_calls) + 1L]] <<- list(id = dataset_id, dir = folder_path)
@@ -210,11 +208,15 @@ test_that("CLI download supports optional dir, single-match acronym resolution, 
   expect_equal(seen_calls[[1L]]$id, "DDI-IND-NSO-DTES-2025-26")
   expect_equal(seen_calls[[1L]]$dir, "DDI-IND-NSO-DTES-2025-26")
 
+  # Hyphens separate words
+  expect_message(expect_equal(.cli_main(c("download", "HCES-2023-24")), 0L), "Matched dataset: DDI-IND-MOSPI-NSS-HCES23-24")
+  expect_equal(seen_calls[[2L]]$id, "DDI-IND-MOSPI-NSS-HCES23-24")
+
   # Multi-match query shows full IDs and helpful example command
   expect_output(
     expect_message(
       expect_equal(mospiR:::.cli_main(c("download", "HCES")), 1L),
-      "Found 2 matching"
+      "Found 3 matching"
     ),
     "DDI-IND-NSSO-66-SCHEDULE-1.0T2"
   )
@@ -227,4 +229,7 @@ test_that("CLI download supports optional dir, single-match acronym resolution, 
     ),
     "DDI-IND-NSSO-66-SCHEDULE-1.0T1"
   )
+
+  local_mocked_bindings(list_datasets = function(...) NULL)
+  expect_message(expect_equal(.cli_main(c("download", "NHTS")), 1L), "Cannot get the dataset catalog")
 })

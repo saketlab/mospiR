@@ -12,18 +12,22 @@ zip_file <- file.path(
 )
 ```
 
-In this article we reproduce the average monthly per capita consumer expenditure (MPCE) from the Household Consumer Expenditure Survey (HCES) of NSS round 62 (July 2005 to June 2006).
+In this article we reproduce the average monthly per capita consumer expenditure (MPCE) from the Household Consumption Expenditure Survey (HCES) of NSS round 62 (July 2005 to June 2006).
+The calculation uses only base R.
+For HCES 2023-24 with `open_microdata()` and DuckDB, see [Map household expenditure by NSS region](nss-regions.html).
 
 ## Find the dataset
 
-Start by searching the public catalog with `list_datasets()`.
-No API key is necessary for catalog search.
+Search the public catalog with `list_datasets()`.
+No API key is necessary.
+Rounds through 2011-12 use *"Consumer Expenditure"* in the title, while 2022-23 onward use *"Consumption Expenditure"*.
+`list_datasets("HCES")` finds both.
 
 ```{r search}
 library(mospiR)
 
-hces <- list_datasets(query = "Household Consumer Expenditure")
-head(hces[, c("idno", "title", "year_start", "year_end")], 10)
+hces <- list_datasets("HCES")
+head(hces[, c("id", "idno", "title", "year_start", "year_end")], 10)
 
 id <- hces$idno[grepl("62Rnd", hces$idno)]
 id
@@ -31,8 +35,12 @@ id
 
 ## Download the CSV archive
 
-`list_files()` shows the files in the dataset (reading `MOSPI_KEY` from `~/.Renviron` automatically).
-The portal supplies the data in five formats: CSV, JSON, SAS, SPSS and Stata.
+`list_files()` shows the files in the dataset (the CSV archive is about 46 MB).
+MoSPI requires a separate API key for each dataset.
+`mospi_key_url(id)` gives the address of the **Get Microdata** page, where you copy the key.
+Save it with `mospi_key_set(id, persist = TRUE)`, or set `MOSPI_KEY_110` in `~/.Renviron`.
+See [Getting started](mospiR.html) for other key setup options.
+The portal supplies the data in five formats: CSV, JSON, SAS, SPSS, and Stata.
 
 ```{r download, eval=FALSE}
 files <- list_files(id)
@@ -61,16 +69,20 @@ basename(members$Name[members$Length > 0])
 
 ## Read Block 3
 
-The text labels in the files use the Windows-1252 character set.
-Thus, set `encoding = "latin1"`.
+The text labels in the files use the Windows-1252 (`CP1252`) character set.
+Read the raw lines from the zip archive and convert them to UTF-8 with `iconv()`.
+`open_microdata()` does this conversion for you.
 
 ```{r read}
 block3 <- grep("Block 3_", members$Name, value = TRUE)
-hh <- read.csv(unz(zip_file, block3, encoding = "latin1"))
+con <- unz(zip_file, block3, open = "rb")
+raw_lines <- readLines(con, warn = FALSE)
+close(con)
+hh <- read.csv(text = iconv(raw_lines, from = "CP1252", to = "UTF-8"))
 dim(hh)
 ```
 
-The DDI file of the dataset gives the labels of the columns.
+The codebook (`get_codebook(id)` and `find_variables()`) gives the labels of the columns.
 These columns are necessary for this article:
 
 | Column | Label |
@@ -88,43 +100,49 @@ head(hh[, c("HHID", "Sector", "State", "B3_q1", "B3_q14", "WGT_SS_Combined")])
 ## Average MPCE
 
 Average MPCE is the total expenditure of all persons divided by the number of persons.
-Thus, give each household a weight of multiplier × household size.
+Use `compute_multiplier()` to get each household's person weight (`WGT_SS_Combined * B3_q1`) and `weighted_summary()` to compute the grouped weighted means:
 
 ```{r mpce}
-avg_mpce <- function(d) weighted.mean(d$B3_q14, d$WGT_SS_Combined * d$B3_q1)
-round(sapply(split(hh, hh$Sector), avg_mpce))
+hh$w <- compute_multiplier(hh, survey = "hces", person_weight = TRUE, verbose = FALSE)
+weighted_summary(hh, "B3_q14", "w", by = "Sector")
 ```
 
 [NSS Report No. 523](https://mospi.gov.in/sites/default/files/press_release/Press_note_on_NSS_Report_no_523_html.pdf) gives these values for 2005-06:
-Rs 625 in rural India and Rs 1171 in urban India.
-We can reproduce these values here from the unit data.
+Rs 625 in rural India and Rs 1,171 in urban India.
+The unit data gives the same values.
 
 ## Average MPCE by state
 
 ```{r states}
-by_state <- sapply(split(hh, hh$Sector), function(s) {
-  sapply(split(s, s$State), avg_mpce)
-})
-round(by_state[order(by_state[, "Rural"]), ])
+by_state <- weighted_summary(hh, "B3_q14", "w", by = c("State", "Sector"))
+tbl <- xtabs(round(B3_q14) ~ State + Sector, data = by_state)
+tbl[order(tbl[, "Rural"]), ]
 ```
 
 The report gives the lowest rural value for Chhattisgarh (Rs 429) and the lowest urban value for Bihar (Rs 684).
 
-Some State names in the files are not correct, for example `Andhra Pardesh`, `Gujrat` and `Maharastra`.
-You can normalize them with `standardize_states(hh$State)`.
+Some state names in the files have typos, for example `Andhra Pardesh`, `Gujrat`, and `Maharastra`.
+Standardize them with `standardize_states()`:
+
+```{r standardize}
+standardize_states(c("Andhra Pardesh", "Gujrat", "Maharastra"))
+```
 
 ## Rounds with CSV files
 
-These HCES rounds have a `_Csv.zip` archive on the portal.
-So you can use the same steps for each round.
-The block files and the column names can be different in each round.
+These historical HCES rounds have a `_Csv.zip` archive on the portal.
+You can use the same steps for each round.
+The block files and the column names can differ in each round.
 
 | Round | idno | Period |
 |-------|------|--------|
-| NSS 57th | `DDI-IND-MOSPI-NSSO-57Rnd-Sch1.0-2001` | 2001 |
+| NSS 57th | `DDI-IND-MOSPI-NSSO-57Rnd-Sch1.0-2001` | 2001-02 |
 | NSS 58th | `DDI-IND-MOSPI-NSSO-58Rnd-Sch1.0-2002` | 2002 |
 | NSS 59th | `DDI-IND-MOSPI-NSSO-59Rnd-Sch1.0-2003` | 2003 |
 | NSS 60th | `DDI-IND-MOSPI-NSSO-60Rnd-Sch1-Jan-June2004` | 2004 |
 | NSS 61st | `DDI-IND-MOSPI-NSSO-61Rnd-Sch1-July2004-June2005` | 2004-05 |
 | NSS 62nd | `DDI-IND-MOSPI-NSSO-62Rnd-Sch1.0-2005-06` | 2005-06 |
 | NSS 63rd | `DDI-IND-MOSPI-NSSO-63Rnd-Sch1.0-2006-07` | 2006-07 |
+
+HCES 2022-23 and HCES 2023-24 also have CSV archives in the newer multi-visit `LEVEL` format.
+See [Map household expenditure by NSS region](nss-regions.html) for an example with HCES 2023-24.

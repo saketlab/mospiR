@@ -10,7 +10,7 @@ authors:
 repository-code: "https://github.com/saketlab/mospiR"
 url: "https://mospir.saketlab.org"
 license: MIT
-version: "0.2.0"
+version: "0.3.0"
 keywords:
   - R
   - MoSPI

@@ -7,7 +7,8 @@
 extract_archive(path, dir = tools::file_path_sans_ext(path))
 }
 \arguments{
-\item{path}{Path of the archive file.}
+\item{path}{Path of the archive file, or a vector of paths, such as the
+result of \code{\link[=download_dataset]{download_dataset()}}.}
 
 \item{dir}{Destination directory. Defaults to a directory next to \code{path}
 with the archive extension removed. The function makes the directory if it
@@ -15,7 +16,9 @@ does not exist.}
 }
 \value{
 A character vector of the paths of the extracted files, as an
-invisible value. \code{NULL} if extraction is not successful.
+invisible value. \code{NULL} if extraction is not successful. If you give more
+than one archive, the result has only the files from archives that the
+function can extract.
 }
 \description{
 Extracts a \code{.zip}, \code{.rar}, \verb{.7z}, or \code{.tar} file from the portal.

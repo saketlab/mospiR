@@ -9,7 +9,7 @@ export_data(
   path,
   format = NULL,
   table = "mospi_data",
-  overwrite = TRUE,
+  overwrite = !isTRUE(append),
   append = FALSE
 )
 }
@@ -25,11 +25,11 @@ export_data(
 
 \item{table}{Table name when \code{format = "duckdb"}. Default is \code{"mospi_data"}.}
 
-\item{overwrite}{If \code{TRUE} (default), replace an existing file (or existing
+\item{overwrite}{If \code{TRUE} (default, unless \code{append = TRUE}), replace an existing file (or existing
 DuckDB table).}
 
-\item{append}{If \code{TRUE}, append rows to an existing DuckDB table (requires
-\code{overwrite = FALSE} and \code{format = "duckdb"}). Default is \code{FALSE}.}
+\item{append}{If \code{TRUE}, append rows to an existing DuckDB table
+(only for \code{format = "duckdb"}). Default is \code{FALSE}.}
 }
 \value{
 The output file path invisibly, or \code{NULL} if export fails.

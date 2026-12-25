@@ -146,3 +146,22 @@ test_that("esankhyiki_data handles pagination, numeric coercion, empty objects, 
   expect_message(empty <- esankhyiki_data("PLFS"), "Check filter values")
   expect_equal(nrow(empty), 0L)
 })
+
+test_that("portal query errors reach the user", {
+  isolate_keys()
+  reply <- NULL
+  httr2::local_mocked_responses(function(req) {
+    body <- list(result = list(content = list(list(
+      type = "text", text = as.character(jsonlite::toJSON(reply, auto_unbox = TRUE))
+    ))))
+    httr2::response_json(body = body)
+  })
+
+  reply <- list(error = "Invalid parameters", hint = "Missing required params: ['series'].")
+  expect_message(expect_null(esankhyiki_data("CPI")), "\\(CPI\\): Invalid parameters. Missing required params: \\['series'\\]")
+  expect_message(expect_equal(mospiR:::.cli_main(c("stats", "data", "CPI")), 1L), "series")
+
+  reply <- list(error = "Unknown dataset: GDP", valid_datasets = list("PLFS", "NAS"))
+  expect_message(expect_null(esankhyiki_indicators("GDP")), "Valid datasets: PLFS, NAS")
+  expect_message(expect_null(esankhyiki_filters("GDP")), "Unknown dataset: GDP")
+})

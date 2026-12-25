@@ -1,0 +1,336 @@
+---
+title: "Map household expenditure by NSS region"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", dpi = 150, out.width = "100%", dev.args = list(bg = "white"))
+old_opt <- options(cli.progress_show_after = Inf, dplyr.summarise.inform = FALSE)
+```
+
+An NSS region is a group of districts in one state with similar agriculture and climate.
+It is smaller than a state and larger than a district, and NSS surveys use it to design the sample.
+
+In this article we calculate the average monthly per capita consumption expenditure (MPCE) from the Household Consumption Expenditure Survey (HCES) 2023-24.
+We compare the result with the official values, then map it for the 87 recent NSS regions.
+
+You need these packages (`ggplot2`, `scales`, and `sf` are only necessary for maps and plots; on Linux, `sf` also needs `GDAL`, `GEOS`, and `PROJ`):
+
+```r
+install.packages(c("dplyr", "dbplyr", "duckdb", "DBI", "xml2", "ggplot2", "scales", "sf"))
+```
+
+## Get and save the API key
+
+To find the IDs for HCES 2023-24, run `list_datasets(query = "Household Consumption Expenditure")`.
+It returns the study ID `DDI-IND-MOSPI-NSS-HCES23-24` and the portal ID `237`.
+
+```{r key, eval=FALSE}
+library(mospiR)
+
+mospi_key_url(237, browse = TRUE) # sign in, then copy the key from this page
+mospi_key_set(237, persist = TRUE) # paste the key when R asks for it
+```
+
+[Getting started](mospiR.html) gives the other ways to save a key and a list of common problems.
+
+## Open the tables
+
+The survey has 15 tables. Two are necessary here:
+
+| `file_id` | Table | Contents |
+|---|---|---|
+| `F16` | `LEVEL - 14 (Section  A1,B1  C1)` | Sub-total of expenditure for each group of items |
+| `F13` | `LEVEL - 15 (Section 1_1, A2,B2  C2)` | Household size, region, and multiplier for each questionnaire |
+
+`get_codebook(id)$files` lists all 15 `file_id` values and table names (the full names contain double spaces, so passing `"F16"` and `"F13"` avoids typos).
+
+The first call to `open_microdata()` downloads the CSV archive (244 MB), converts all 15 tables to Parquet (125 MB), and deletes the archive.
+Allow about 1 to 2 GB of temporary disk space during conversion.
+Later calls open the Parquet files and do not use the portal.
+
+```{r open, message=FALSE}
+library(mospiR)
+library(dplyr, warn.conflicts = FALSE)
+library(ggplot2)
+
+id <- "DDI-IND-MOSPI-NSS-HCES23-24"
+
+spend <- open_microdata(id, "F16", dir = "data")
+visits <- open_microdata(id, "F13", dir = "data")
+
+spend |>
+  count() |>
+  collect()
+```
+
+The rows stay on disk. DuckDB does the calculation, and `collect()` brings only the result into R.
+
+## Calculate the MPCE of each household
+
+The survey visits each household three times, with one questionnaire for each visit: food (`F`), consumables and services (`C`), and durables (`D`).
+Three rules apply:
+
+1. **Recall period.** Some items are for the last 7 days, some for 30 days, and some for 365 days. Change all of them to 30 days.
+2. **Household size.** The size can change between visits. Divide the expenditure of each questionnaire by the household size of the same questionnaire.
+3. **Imputed rent.** The official MPCE does not include the imputed rent of owned houses (item `539`).
+
+Do not use the column `MONTHLY_CONSUMPTION_EXP` for this calculation. It is the usual expenditure that the household reports in one question.
+
+The DDI codebook for HCES 2023-24 has no value labels for `ITEM_CODE`.
+The recall periods come from the HCES 2023-24 questionnaires (Appendix D of NSS Report No. 592, or download the layout and questionnaire files with `list_files(id)` and `download_dataset(id, "data/docs", pattern = "Layout|Readme|Questionnaire")`).
+They follow the section numbers, with one mixed section (`11.4`):
+
+- Sections `6.*`, `7.*`, and `12.*` use 7-day recall (`30 / 7`).
+- Questionnaire `D` (`13.*`–`14.*`), Sections `10.1` and `10.2`, and item `899` (consumer taxes and cesses, Section `11.4`) use 365-day recall (`30 / 365`).
+- Item `539` (imputed rent of owned houses, Section `11.4`) is excluded from official MPCE.
+- All other sections (`5.*`, `8.*`, `9.*`, `10.3`, `11.1`–`11.3`, and actual rent `529` in Section `11.4`) use 30-day recall (`1`).
+
+Official estimates weight each household by `size * weight`, where `size` is the Visit `F` (`FDQ`) household size (`HH_Size_FDQ`) and `weight` is `MULTIPLIER / 100`.
+We keep visit types `F`, `C`, and `D` (Visit `H` has no rows in `F16`) and recode `Sector` (`"1"` to `"Rural"`, `"2"` to `"Urban"`).
+
+```{r mpce}
+imputed_rent <- "539"
+consumer_taxes <- "899"
+household <- c("FSU_Serial_No", "Second_Stage_Stratum_No", "Sample_Household_No")
+
+monthly <- spend |>
+  filter(ITEM_CODE != imputed_rent) |>
+  mutate(monthly = VALUE_RS * case_when(
+    Questionnaire_No == "D" | SECTION %in% c("10.1", "10.2") | ITEM_CODE == consumer_taxes ~ 30 / 365,
+    grepl("^(6|7|12)[.]", SECTION) ~ 30 / 7,
+    TRUE ~ 1
+  )) |>
+  group_by(across(all_of(c(household, "Questionnaire_No")))) |>
+  summarise(monthly = sum(monthly, na.rm = TRUE), .groups = "drop")
+
+households <- visits |>
+  filter(Questionnaire_No %in% c("F", "C", "D")) |>
+  left_join(monthly, by = c(household, "Questionnaire_No")) |>
+  mutate(per_person = coalesce(monthly, 0) / HOUSEHOLD_SIZE) |>
+  group_by(across(all_of(household)), State, NSS_Region, Sector) |>
+  summarise(
+    mpce = sum(per_person, na.rm = TRUE),
+    food = sum(if_else(Questionnaire_No == "F", per_person, 0), na.rm = TRUE),
+    size = max(if_else(Questionnaire_No == "F", HOUSEHOLD_SIZE, NA_real_), na.rm = TRUE),
+    weight = max(MULTIPLIER, na.rm = TRUE) / 100,
+    .groups = "drop"
+  ) |>
+  collect() |>
+  mutate(Sector = if_else(Sector == "1", "Rural", "Urban"))
+
+nrow(households)
+```
+
+## Compare with the official values
+
+`weighted_summary()` computes row counts (`n`) and person-weighted means across any MoSPI survey:
+
+```{r official}
+weighted_summary(
+  households, c("mpce", "food"),
+  weight = households$size * households$weight,
+  by = "Sector"
+) |>
+  mutate(food_share = 100 * food / mpce)
+```
+
+```{r check, include=FALSE}
+stopifnot(all.equal(round(weighted_summary(households, "mpce", weight = households$size * households$weight, by = "Sector")$mpce), c(4122, 6996)))
+```
+
+The [press note on HCES 2023-24](https://www.mospi.gov.in/sites/default/files/press_release/HCES_Press_Note_2023-24_27122024_rev.pdf) gives Rs 4,122 for rural India and Rs 6,996 for urban India, without the value of free items.
+The unit data gives the same values.
+
+## Calculate MPCE by region
+
+`NSS_Region` has three digits: two for the state and one for the region in that state.
+
+```{r regions}
+regions <- weighted_summary(
+  households, c("mpce", "food"),
+  weight = households$size * households$weight,
+  by = c("NSS_Region", "Sector")
+) |>
+  mutate(food_share = 100 * food / mpce)
+
+n_distinct(regions$NSS_Region)
+
+# regions with the smallest samples
+regions |>
+  arrange(n) |>
+  select(NSS_Region, Sector, n) |>
+  head(5)
+```
+
+An estimate from a small sample is not reliable. Look at the number of households before you compare two regions.
+
+## Join the region boundaries
+
+[BharatViz](https://bharatviz.org) supplies the recent NSS region boundaries.
+They are the districts of NFHS-5 (2019-21), merged into the regions of the NSS 80th round (2025).
+The region codes are the same as in the survey, with two exceptions:
+
+- Ladakh is `371` in the survey and `14` in the boundary file, where it is part of Jammu & Kashmir. We remap both `NSS_Region` and `state` to `"Ladakh"`.
+- The survey has one region, `251`, for the union territory of Dadra & Nagar Haveli and Daman & Diu. The boundary file has two polygons, `251` and `261`. We merge them so that each survey region has one row.
+
+```{r boundaries}
+geo_file <- file.path("data", "nss-regions.geojson")
+if (!file.exists(geo_file)) {
+  dir.create(dirname(geo_file), recursive = TRUE, showWarnings = FALSE)
+  download.file(
+    "https://geo.bharatviz.org/geojsons/districts/India_NSSO_regions_v2.geojson",
+    geo_file,
+    quiet = TRUE, mode = "wb"
+  )
+}
+
+boundaries <- sf::st_read(geo_file, quiet = TRUE) |>
+  mutate(
+    NSS_Region = case_when(
+      nss_region_code == 14 ~ "371",
+      nss_region_code == 261 ~ "251",
+      TRUE ~ sprintf("%03d", as.integer(nss_region_code))
+    ),
+    state = case_when(
+      nss_region_code == 14 ~ "Ladakh",
+      nss_region_code %in% c(251, 261) ~ "Dadra & Nagar Haveli and Daman & Diu",
+      TRUE ~ state
+    ),
+    nss_region = if_else(
+      nss_region_code %in% c(251, 261),
+      "Dadra & Nagar Haveli and Daman & Diu",
+      nss_region
+    )
+  ) |>
+  group_by(NSS_Region, state, nss_region) |>
+  summarise(.groups = "drop")
+
+# both must be empty: each region has a polygon, and each polygon has data
+setdiff(regions$NSS_Region, boundaries$NSS_Region)
+setdiff(boundaries$NSS_Region, regions$NSS_Region)
+```
+
+```{r join-check, include=FALSE}
+stopifnot(
+  nrow(boundaries) == 87,
+  !anyDuplicated(boundaries$NSS_Region),
+  setequal(regions$NSS_Region, boundaries$NSS_Region)
+)
+```
+
+## Map the regions
+
+```{r base-map}
+blues <- c("#cce3fd", "#9dc8f7", "#6aabf1", "#257de0", "#1b64be", "#0e3d7e")
+
+region_map <- boundaries |>
+  # a region can have no households in one sector
+  cross_join(distinct(regions, Sector)) |>
+  left_join(regions, by = c("NSS_Region", "Sector"))
+
+base_map <- ggplot(region_map) +
+  geom_sf(color = "white", linewidth = 0.15) +
+  facet_wrap(vars(Sector)) +
+  labs(caption = "Data: HCES 2023-24 (MoSPI). Boundaries: BharatViz.") +
+  theme_void(base_size = 11) +
+  theme(
+    plot.background = element_rect(fill = "white", color = NA),
+    plot.title = element_text(color = "#191919", face = "bold", margin = margin(b = 8)),
+    plot.caption = element_text(color = "#666666", size = 8),
+    strip.text = element_text(color = "#191919", size = 11, margin = margin(b = 4)),
+    legend.position = "bottom",
+    legend.title = element_text(color = "#666666", size = 9, vjust = 0.9),
+    legend.text = element_text(color = "#666666", size = 8),
+    legend.key.width = grid::unit(1.8, "cm"),
+    legend.key.height = grid::unit(0.3, "cm"),
+    plot.margin = margin(8, 8, 8, 8)
+  )
+```
+
+```{r map-mpce, fig.width=8, fig.height=5.6, fig.alt="Two maps of India by NSS region with average MPCE, one for rural and one for urban households. Urban values are higher in almost all regions."}
+mpce_breaks <- c(2000, 3000, 4000, 5000, 6500, 8000, 14000)
+mpce_mid <- scales::rescale(head(mpce_breaks, -1) + diff(mpce_breaks) / 2, from = range(mpce_breaks))
+
+base_map +
+  aes(fill = mpce) +
+  scale_fill_stepsn(
+    colors = blues[c(1, 1:6, 6)], values = c(0, mpce_mid, 1),
+    breaks = mpce_breaks, limits = range(mpce_breaks), oob = scales::squish,
+    labels = scales::label_comma(), na.value = "grey85", name = "Rs"
+  ) +
+  labs(title = "Average monthly expenditure per person, 2023-24")
+```
+
+Reuse `base_map` to show the share of food in total expenditure:
+
+```{r map-food, fig.width=8, fig.height=5.6, fig.alt="Two maps of India by NSS region with the share of food in total expenditure, one for rural and one for urban households."}
+food_breaks <- c(30, 35, 40, 45, 50, 55, 60)
+food_mid <- scales::rescale(head(food_breaks, -1) + diff(food_breaks) / 2, from = range(food_breaks))
+
+base_map +
+  aes(fill = food_share) +
+  scale_fill_stepsn(
+    colors = blues[c(1, 1:6, 6)], values = c(0, food_mid, 1),
+    breaks = food_breaks, limits = range(food_breaks), oob = scales::squish,
+    labels = scales::label_comma(), na.value = "grey85", name = "%"
+  ) +
+  labs(title = "Share of food in household expenditure, 2023-24")
+```
+
+## Compare the regions in each state
+
+A state average can hide large differences. Each dot in this plot is one region, for rural households, in the states that have three or more regions.
+
+```{r strip, fig.width=8, fig.height=5.6, fig.alt="Dot plot of rural MPCE for each NSS region, with one row for each state. The lowest and highest regions of each state have labels."}
+rural <- boundaries |>
+  sf::st_drop_geometry() |>
+  inner_join(filter(regions, Sector == "Rural"), by = "NSS_Region") |>
+  group_by(state) |>
+  filter(n() >= 3) |>
+  mutate(position = case_when(mpce == min(mpce) ~ "low", mpce == max(mpce) ~ "high")) |>
+  ungroup() |>
+  mutate(state = reorder(state, mpce, max))
+
+ggplot(rural, aes(mpce, state)) +
+  geom_line(aes(group = state), color = "#b6d5f8", linewidth = 1.2) +
+  geom_point(color = "white", size = 3.6) +
+  geom_point(color = "#257de0", size = 2.6) +
+  geom_text(
+    data = filter(rural, position == "low"), aes(label = nss_region),
+    hjust = 1, nudge_x = -90, size = 2.7, color = "#666666"
+  ) +
+  geom_text(
+    data = filter(rural, position == "high"), aes(label = nss_region),
+    hjust = 0, nudge_x = 90, size = 2.7, color = "#666666"
+  ) +
+  scale_x_continuous(labels = scales::label_comma(), expand = expansion(mult = c(0.32, 0.22))) +
+  labs(
+    title = "Rural expenditure per person by NSS region, 2023-24",
+    x = "Average MPCE (Rs)", y = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(
+    panel.grid.minor = element_blank(), panel.grid.major.y = element_blank(),
+    plot.title = element_text(color = "#191919", face = "bold"),
+    plot.title.position = "plot",
+    axis.text = element_text(color = "#666666"), axis.title = element_text(color = "#666666")
+  )
+```
+
+## Use other surveys
+
+Steps for another NSS survey:
+
+1. Save the API key of that dataset. Each dataset has a different key.
+2. Find the region column with `find_variables(get_codebook(id), "region")`.
+3. Make the code three digits with zero-padding: `sprintf("%03d", state * 10 + region)` (so states `01` to `09` become `"011"` to `"095"`).
+4. Do the two `setdiff()` checks. Both results must be empty.
+
+NSS changes the regions from time to time, and the same code can then be a different area.
+For example, [the 62nd round (2005-06)](hces-mpce.html) has 78 regions, and Telangana is not a separate state in it.
+Do not use the recent boundaries for a round if the `setdiff()` checks fail.
+An empty result shows only that the codes are the same, so also compare the list of districts in the survey documents.
+
+```{r cleanup, include=FALSE}
+options(old_opt)
+```

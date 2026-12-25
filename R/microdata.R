@@ -37,6 +37,12 @@
   out
 }
 
+.numeric_ddi_vars <- function(ddi, fid) {
+  vars <- ddi$variables[ddi$variables$file_id %in% fid, , drop = FALSE]
+  is_num <- vars$type %in% "numeric" | (is.na(vars$type) & vars$interval %in% "contin")
+  setdiff(vars$name[is_num], ddi$values$name[ddi$values$file_id %in% fid])
+}
+
 .layout_from_ddi <- function(ddi, file = NULL) {
   fid <- .resolve_ddi_file(ddi, file)
   if (is.null(fid)) {
@@ -60,9 +66,7 @@
     )
   }
 
-  labelled_vars <- unique(ddi$values$name[ddi$values$file_id %in% fid])
-  is_num <- (vars$type %in% "numeric" | (is.na(vars$type) & vars$interval %in% "contin")) &
-    !(vars$name %in% labelled_vars)
+  is_num <- vars$name %in% .numeric_ddi_vars(ddi, fid)
 
   layout <- data.frame(
     name = vars$name,
@@ -82,7 +86,7 @@
 #'
 #' Reads fixed-width text microdata files distributed by MoSPI (for example
 #' PLFS, HCES, and older NSS rounds) using either a parsed DDI codebook from
-#' [get_ddi()] / [read_ddi()] or a manual `layout` data frame.
+#' [get_codebook()] / [read_ddi()] or a manual `layout` data frame.
 #'
 #' The file is read in chunks of `chunk_size` lines.
 #' When reading from a `mospi_ddi` object, numeric columns without value labels
@@ -91,7 +95,7 @@
 #' attached to each column's `"label"` attribute.
 #'
 #' @param path Path to the fixed-width text file.
-#' @param ddi A `mospi_ddi` object from [get_ddi()] or [read_ddi()]. Provide
+#' @param ddi A `mospi_ddi` object from [get_codebook()] or [read_ddi()]. Provide
 #'   either `ddi` or `layout`, not both.
 #' @param file Data file name or `file_id` within `ddi`. Not needed when the
 #'   codebook lists only one file.
@@ -113,10 +117,10 @@
 #'   from `output` extension when `NULL`).
 #' @param table Table name when `output` is a DuckDB database. Default is
 #'   `"microdata"`.
-#' @param overwrite If `TRUE` (default), replace an existing `output` file or
+#' @param overwrite If `TRUE` (default, unless `append = TRUE`), replace an existing `output` file or
 #'   DuckDB table.
-#' @param append If `TRUE`, append rows to an existing DuckDB table (requires
-#'   `overwrite = FALSE`). Default is `FALSE`.
+#' @param append If `TRUE`, append rows to an existing DuckDB table.
+#'   Default is `FALSE`.
 #' @param labels If `TRUE` and `ddi` is provided, apply value and variable
 #'   labels with [apply_labels()] automatically. Default is `FALSE`.
 #' @param stream If `TRUE` (requires `output`), write each chunk directly to
@@ -138,7 +142,7 @@ read_microdata <- function(path, ddi = NULL, file = NULL, layout = NULL,
                            columns = NULL, n_max = Inf, encoding = "UTF-8",
                            apply_decimals = FALSE, chunk_size = 100000L,
                            output = NULL, format = NULL, table = "microdata",
-                           overwrite = TRUE, append = FALSE,
+                           overwrite = !isTRUE(append), append = FALSE,
                            labels = FALSE, stream = FALSE) {
   if (!.is_nonempty_string(path) || !file.exists(path) || dir.exists(path)) {
     message("File does not exist: '", path, "'")
@@ -845,7 +849,7 @@ read_microdata <- function(path, ddi = NULL, file = NULL, layout = NULL,
 #' or `.Nesstar` files.
 #'
 #' @param data A data frame.
-#' @param ddi A `mospi_ddi` object from [get_ddi()] or [read_ddi()].
+#' @param ddi A `mospi_ddi` object from [get_codebook()] or [read_ddi()].
 #' @param file Data file name or `file_id` within `ddi`. Not needed when the
 #'   codebook lists only one file.
 #' @param columns Optional character vector of column names in `data` to label.
@@ -862,10 +866,10 @@ read_microdata <- function(path, ddi = NULL, file = NULL, layout = NULL,
 #'   `.parquet`, or `.duckdb`) written via [export_data()].
 #' @param table Table name when `output` is a DuckDB database. Default is
 #'   `"microdata"`.
-#' @param overwrite If `TRUE` (default), replace an existing `output` file or
+#' @param overwrite If `TRUE` (default, unless `append = TRUE`), replace an existing `output` file or
 #'   DuckDB table.
-#' @param append If `TRUE`, append rows to an existing DuckDB table (requires
-#'   `overwrite = FALSE`). Default is `FALSE`.
+#' @param append If `TRUE`, append rows to an existing DuckDB table.
+#'   Default is `FALSE`.
 #'
 #' @return A data frame with value and variable labels applied, or `NULL` on
 #'   invalid input.
@@ -882,7 +886,7 @@ read_microdata <- function(path, ddi = NULL, file = NULL, layout = NULL,
 apply_labels <- function(data, ddi, file = NULL, columns = NULL,
                          as_factor = TRUE, var_labels = TRUE,
                          keep_unlabelled = TRUE, output = NULL,
-                         table = "microdata", overwrite = TRUE,
+                         table = "microdata", overwrite = !isTRUE(append),
                          append = FALSE) {
   if (!is.data.frame(data)) {
     message("data must be a data frame.")

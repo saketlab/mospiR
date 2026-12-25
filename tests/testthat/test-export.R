@@ -61,7 +61,7 @@ test_that("export_data writes, overwrites, and appends DuckDB tables safely", {
 
   out1 <- export_data(df1, db, table = "survey_a")
   expect_equal(out1, db)
-  export_data(df2, db, table = "survey_a", overwrite = FALSE, append = TRUE)
+  export_data(df2, db, table = "survey_a", append = TRUE)
   export_data(df1, db, table = "survey_b")
 
   con <- mospiR:::.duckdb_connect(db, read_only = TRUE)

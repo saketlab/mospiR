@@ -7,14 +7,15 @@
 get_metadata(dataset_id)
 }
 \arguments{
-\item{dataset_id}{Dataset \code{idno} (for example \code{"DDI-IND-CSO-PLFS-2020-21"})
-or numeric portal \code{id} (for example \code{206}).}
+\item{dataset_id}{Dataset \code{idno} (for example \code{"DDI-IND-CSO-PLFS-2020-21"}),
+numeric portal \code{id} (for example \code{206}), or a survey name that matches one
+dataset (for example \code{"NHTS"}).}
 }
 \value{
 A \code{mospi_metadata} list with study fields (\code{id}, \code{idno}, \code{title},
 \code{year_start}, \code{year_end}, \code{nation}, \code{repository}, \code{abstract}, \code{variables},
-\code{views}, \code{downloads}, \code{access_type}, \code{url}), or \code{NULL} if the request is
-not successful.
+\code{views}, \code{downloads}, \code{access_type}, \code{url}, \code{microdata_url}), or \code{NULL}
+if the request is not successful.
 }
 \description{
 Gets study metadata from the public NADA catalog endpoint.
@@ -24,5 +25,7 @@ No API key is necessary.
 \dontshow{if (nzchar(Sys.getenv("MOSPI_KEY"))) withAutoprint(\{ # examplesIf}
 meta <- get_metadata("DDI-IND-CSO-PLFS-2020-21")
 meta
+
+list_datasets("NHTS") |> get_metadata()
 \dontshow{\}) # examplesIf}
 }

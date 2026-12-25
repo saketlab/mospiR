@@ -7,7 +7,7 @@
 view_ddi(ddi, file = NULL, output = NULL, browse = interactive())
 }
 \arguments{
-\item{ddi}{A \code{mospi_ddi} object from \code{\link[=get_ddi]{get_ddi()}} or \code{\link[=read_ddi]{read_ddi()}}.}
+\item{ddi}{A \code{mospi_ddi} object from \code{\link[=get_codebook]{get_codebook()}} or \code{\link[=read_ddi]{read_ddi()}}.}
 
 \item{file}{Optional data file name or \code{file_id} to display. \code{NULL}
 (default) includes all files in the codebook.}

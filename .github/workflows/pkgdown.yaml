@@ -17,7 +17,6 @@ jobs:
       group: pkgdown-deploy
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
-      # nginx maps <pkg>.saketlab.org to /var/www/r-pkgdown/<pkg>, lowercase
       SITE_DIR: /var/www/r-pkgdown/mospir
 
     steps:
@@ -34,15 +33,23 @@ jobs:
           extra-packages: any::pkgdown, local::.
           needs: website
 
-      # The HCES article downloads the NSS 62 CSV zip (46 MB) when it is missing
       - uses: actions/cache@v4
         with:
           path: vignettes/articles/data/hces
           key: hces-DDI-IND-MOSPI-NSSO-62Rnd-Sch1.0-2005-06
 
+      - uses: actions/cache@v4
+        with:
+          path: vignettes/articles/data/DDI-IND-MOSPI-NSS-HCES23-24
+          key: parquet-DDI-IND-MOSPI-NSS-HCES23-24
+
       - name: Build pkgdown site
         env:
+          # 277 = ASI 2019-20 (vignette), 110 = NSS 62 (HCES and CLI articles), 237 = HCES 2023-24 (NSS region article)
           MOSPI_KEY: ${{ secrets.MOSPI_KEY }}
+          MOSPI_KEY_277: ${{ secrets.MOSPI_KEY_277 }}
+          MOSPI_KEY_110: ${{ secrets.MOSPI_KEY_110 }}
+          MOSPI_KEY_237: ${{ secrets.MOSPI_KEY_237 }}
         run: Rscript pkgdown/build.R
 
       - name: Prepare deploy directory

@@ -56,11 +56,11 @@
   kind <- match.arg(kind)
   switch(kind,
     ok     = cli::col_green(paste0(.ui_sym("tick"), " ", text)),
-    warn   = cli::col_yellow(paste0(.ui_sym("bullet"), " ", text)),
+    warn   = cli::col_yellow(paste0(.ui_sym("warning"), " ", text)),
     err    = cli::col_red(paste0(.ui_sym("cross"), " ", text)),
     info   = cli::col_cyan(text),
     accent = cli::col_yellow(text),
-    dim    = cli::col_silver(paste0(.ui_sym("bullet"), " ", text))
+    dim    = cli::col_silver(paste0("  ", text))
   )
 }
 
@@ -192,7 +192,7 @@
   chrome_w <- 3L * n_cols + 1L
   avail <- max(20L, term_w - chrome_w)
   if (sum(col_w) > avail) {
-    is_no_trunc <- headers_low %in% c("portal", "id", "idno")
+    is_no_trunc <- headers_low %in% c("portal", "id", "idno", "dataset_id")
     is_compact <- headers_low %in% c("portal", "dataset", "status", "size", "file_id", "year", "value", "index", "start", "end", "values")
     is_primary <- headers_low %in% c("title", "label", "name", "examples")
     is_secondary <- headers_low %in% c("collection", "repo_title", "use_for", "description", "notes")
@@ -246,7 +246,7 @@
           styled_vals[i] <- if (tolower(v) == "esankhyiki") cli::col_cyan(v) else cli::col_yellow(v)
         } else if (nm == "status") {
           styled_vals[i] <- if (grepl("ok$", v)) cli::col_green(v) else cli::col_red(v)
-        } else if (nm %in% c("id", "idno", "dataset", "file_id")) {
+        } else if (nm %in% c("id", "idno", "dataset", "dataset_id", "file_id")) {
           styled_vals[i] <- cli::col_cyan(v)
         } else if (nm == "size") {
           styled_vals[i] <- cli::col_silver(v)

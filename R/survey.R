@@ -799,3 +799,131 @@ read_layout_excel <- function(path, sheet = 1, skip = NULL) {
   )
   .validate_layout(out)
 }
+
+#' Compute grouped weighted means for survey microdata
+#'
+#' Computes unweighted row counts (`n`) and weighted means for one or more
+#' numeric columns, optionally grouped by `by`. Works on any MoSPI survey table
+#' (HCES, PLFS, ASI, TUS, AIDIS, NHTS) and pairs directly with
+#' [compute_multiplier()]. Uses only base R.
+#'
+#' Rows with missing, non-finite, or negative weights are dropped before
+#' aggregation. For each column in `values`, the weighted mean uses only rows
+#' where that value is finite.
+#'
+#' @param data A data frame of survey records (or a `tbl` coerced with
+#'   `as.data.frame()`).
+#' @param values Character vector of one or more numeric column names in
+#'   `data`.
+#' @param weight Either a single column name in `data` or a numeric vector of
+#'   length `nrow(data)` containing non-negative sampling weights.
+#' @param by Optional character vector of grouping column names in `data`. If
+#'   `NULL` (default), returns one overall summary row.
+#'
+#' @return A data frame with optional `by` columns (sorted by `by`), `n`
+#'   (integer count of rows with valid weights), and one weighted-mean column
+#'   for each name in `values`; or `NULL` if inputs are invalid.
+#' @export
+#'
+#' @examples
+#' df <- data.frame(
+#'   Sector = c("Rural", "Rural", "Urban"),
+#'   MULT = c(20000, 30000, 15000),
+#'   income = c(4000, 5000, 8000)
+#' )
+#' w <- compute_multiplier(df, survey = "hces", verbose = FALSE)
+#' weighted_summary(df, "income", weight = w, by = "Sector")
+weighted_summary <- function(data, values, weight, by = NULL) {
+  if (inherits(data, "tbl") && !is.data.frame(data)) {
+    data <- as.data.frame(data, stringsAsFactors = FALSE)
+  }
+  if (!is.data.frame(data)) {
+    message("data must be a data frame.")
+    return(NULL)
+  }
+  if (!is.character(values) || length(values) == 0L || anyNA(values) || !all(nzchar(values))) {
+    message("values must be a non-empty character vector of column names.")
+    return(NULL)
+  }
+  miss_vals <- setdiff(values, names(data))
+  if (length(miss_vals) > 0L) {
+    message("Value column(s) not found in data: ", paste(miss_vals, collapse = ", "), ".")
+    return(NULL)
+  }
+  if (!is.null(by)) {
+    if (!is.character(by) || length(by) == 0L || anyNA(by) || !all(nzchar(by))) {
+      message("by must be NULL or a character vector of column names.")
+      return(NULL)
+    }
+    miss_by <- setdiff(by, names(data))
+    if (length(miss_by) > 0L) {
+      message("Grouping column(s) not found in data: ", paste(miss_by, collapse = ", "), ".")
+      return(NULL)
+    }
+  }
+
+  if (is.character(weight) && length(weight) == 1L) {
+    if (!.is_nonempty_string(weight) || !(weight %in% names(data))) {
+      message("weight column '", as.character(weight)[1L], "' was not found in data.")
+      return(NULL)
+    }
+    w <- .to_num_safe(data[[weight]])
+  } else if (is.numeric(weight)) {
+    if (length(weight) != nrow(data)) {
+      message("weight vector must have length ", nrow(data), " (got ", length(weight), ").")
+      return(NULL)
+    }
+    w <- as.numeric(weight)
+  } else {
+    message("weight must be a column name or a numeric vector.")
+    return(NULL)
+  }
+
+  ok_w <- is.finite(w) & w >= 0
+  if (!all(ok_w)) {
+    data <- data[ok_w, , drop = FALSE]
+    w <- w[ok_w]
+  }
+
+  val_list <- lapply(values, function(col) .to_num_safe(data[[col]]))
+  names(val_list) <- values
+
+  wmean <- function(x, wt) {
+    ok <- is.finite(x)
+    denom <- sum(wt[ok])
+    if (denom > 0) sum(x[ok] * wt[ok]) / denom else NA_real_
+  }
+
+  if (is.null(by)) {
+    out <- data.frame(n = as.integer(length(w)), stringsAsFactors = FALSE)
+    for (nm in values) {
+      out[[nm]] <- wmean(val_list[[nm]], w)
+    }
+    return(out)
+  }
+
+  if (nrow(data) == 0L) {
+    out <- data[0L, by, drop = FALSE]
+    out$n <- integer(0)
+    for (nm in values) {
+      out[[nm]] <- numeric(0)
+    }
+    rownames(out) <- NULL
+    return(out)
+  }
+
+  groups <- split(seq_len(nrow(data)), as.list(data[by]), drop = TRUE)
+  first_idx <- vapply(groups, `[[`, integer(1L), 1L)
+  keys <- data[first_idx, by, drop = FALSE]
+  ord <- do.call(order, unname(as.list(keys)))
+  groups <- groups[ord]
+  keys <- keys[ord, , drop = FALSE]
+  rownames(keys) <- NULL
+
+  keys$n <- as.integer(lengths(groups))
+  for (nm in values) {
+    col_vals <- val_list[[nm]]
+    keys[[nm]] <- unname(vapply(groups, function(idx) wmean(col_vals[idx], w[idx]), numeric(1L)))
+  }
+  keys
+}

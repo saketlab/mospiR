@@ -7,7 +7,7 @@
 find_variables(ddi, pattern, file = NULL, in_values = FALSE, fixed = TRUE)
 }
 \arguments{
-\item{ddi}{A \code{mospi_ddi} object from \code{\link[=get_ddi]{get_ddi()}} or \code{\link[=read_ddi]{read_ddi()}}, or a list
+\item{ddi}{A \code{mospi_ddi} object from \code{\link[=get_codebook]{get_codebook()}} or \code{\link[=read_ddi]{read_ddi()}}, or a list
 of \code{mospi_ddi} objects.}
 
 \item{pattern}{Search text (or regular expression if \code{fixed = FALSE}).

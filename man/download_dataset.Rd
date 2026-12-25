@@ -15,13 +15,14 @@ download_dataset(
 )
 }
 \arguments{
-\item{dataset_id}{Dataset \code{idno} or numeric portal \code{id}.}
+\item{dataset_id}{Dataset \code{idno}, numeric portal \code{id}, or a survey name that
+matches one dataset (for example \code{"NHTS"}).}
 
 \item{folder_path}{Destination directory. The function makes the directory
 if it does not exist.}
 
-\item{api_key}{MoSPI API key. If \code{NULL} (default), read from \code{MOSPI_KEY}
-(or \code{MOSPI_API_KEY}) via \code{\link[=mospi_api_key]{mospi_api_key()}}.}
+\item{api_key}{MoSPI API key for this dataset. If \code{NULL} (default),
+\code{\link[=mospi_key_get]{mospi_key_get()}} finds the key.}
 
 \item{overwrite}{If \code{FALSE} (default), the function does not download the
 files that are already in \code{folder_path}.}
@@ -40,10 +41,12 @@ for each file in interactive R sessions and terminal CLI runs. Set \code{FALSE}
 }
 \value{
 A character vector of the paths of the saved files, as an
-invisible value.
+invisible value. If some files fail, the \code{failed} attribute has their
+names.
 }
 \description{
-Download all files for a dataset
+Downloads files for a dataset. Needs the API key for that dataset (see
+\code{\link[=mospi_key_url]{mospi_key_url()}}).
 }
 \examples{
 \dontshow{if (nzchar(Sys.getenv("MOSPI_KEY"))) withAutoprint(\{ # examplesIf}

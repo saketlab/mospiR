@@ -1,23 +1,31 @@
 ---
-title: "Getting Started with mospiR"
+title: "Getting started with mospiR"
 output: rmarkdown::html_vignette
 vignette: >
-  %\VignetteIndexEntry{Getting Started with mospiR}
+  %\VignetteIndexEntry{Getting started with mospiR}
   %\VignetteEngine{knitr::rmarkdown}
   %\VignetteEncoding{UTF-8}
 ---
 
 ```{r setup, include=FALSE}
+has_asi_key <- nzchar(Sys.getenv("MOSPI_KEY_277")) ||
+  nzchar(Sys.getenv("MOSPI_KEY_DDI_IND_NSO_ASI_2019_20")) ||
+  nzchar(Sys.getenv("MOSPI_KEY"))
 knitr::opts_chunk$set(
   collapse = TRUE,
   comment  = "#>",
-  eval     = nchar(Sys.getenv("MOSPI_KEY")) > 0
+  eval     = has_asi_key
 )
 old_opt <- options(cli.progress_show_after = Inf)
 ```
 
-The mospiR package is an R client and bash CLI for India's Ministry of Statistics and Programme Implementation (MoSPI).
-It supports both the [MoSPI Microdata Portal](https://microdata.gov.in) (unit-level survey microdata, DDI codebooks, fixed-width parsing, value labelling, safe archive extraction, and checksum manifests) and the [eSankhyiki Portal](https://esankhyiki.mospi.gov.in) (33+ aggregate official statistics datasets, with no API key required).
+`mospiR` is an R client and bash CLI for India's Ministry of Statistics and Programme Implementation (MoSPI).
+It supports two portals:
+
+- [MoSPI Microdata Portal](https://microdata.gov.in): unit-level survey data, DDI codebooks, fixed-width parsing, value labeling, archive extraction, and checksum manifests.
+- [eSankhyiki Portal](https://esankhyiki.mospi.gov.in): aggregate official statistics. No API key is necessary.
+
+Exported functions do not throw on network or input errors. They print a message and return `NULL` (or an empty vector or data frame).
 
 ## Installation
 
@@ -29,41 +37,173 @@ install.packages("mospiR")
 remotes::install_github("saketlab/mospiR")
 ```
 
-## API key
+## API keys (per dataset)
 
-Public metadata endpoints (`list_datasets()`, `get_metadata()`, and `get_ddi()`) do not need an API key.
-File listing and downloads need a key from the portal:
+| Task | API key |
+|---|---|
+| Search, metadata, codebooks: `list_datasets()`, `get_metadata()`, `get_codebook()` | No |
+| eSankhyiki statistics: `esankhyiki_*()` | No |
+| File lists and downloads: `list_files()`, `download_file()`, `download_dataset()`, `open_microdata()` | Yes, one key for each dataset |
 
-1. Register at <https://microdata.gov.in>.
-2. Copy your key from **My Profile → API Key**.
-3. Add the key to `~/.Renviron`:
+### Get a key
 
-```
-MOSPI_KEY=your_key_here
-```
+1. Register at <https://microdata.gov.in> (free) and sign in.
+2. Open the **Get Microdata** page of the dataset. `mospi_key_url()` gives its address, and `browse = TRUE` opens it.
+3. Read and accept the terms of use, then generate the API key.
+4. Copy the key. Repeat steps 2 to 4 for each dataset: a key for one round does not work for another round.
 
-4. Run `readRenviron("~/.Renviron")` or start R again.
-
-Functions read `MOSPI_KEY` automatically through `mospi_api_key()`. You can also pass `api_key` explicitly.
-
-```{r key-env}
+```{r key-url, eval=TRUE}
 library(mospiR)
+
+# Portal ID 237 is HCES 2023-24 (find IDs in the `id` column of list_datasets("HCES"))
+mospi_key_url(237)
 ```
+
+If the page shows no key, make sure that you are signed in.
+
+### Save a key
+
+Select one method:
+
+| Method | Works in | Use it when |
+|---|---|---|
+| `mospi_key_set(id, persist = TRUE)` | R, RStudio, CLI | You work on your own computer (recommended) |
+| `~/.Renviron` | R, RStudio, CLI | You keep all your keys in one file |
+| `~/.zshrc` or `~/.bashrc` | CLI, and R that you start from that terminal | You use only the terminal |
+| `mospi_key_set(id)` | The current R session | You do not want to save the key |
+| `api_key` argument | One call | You have the key in a variable |
+
+RStudio does not read `~/.zshrc` when you open it from the Dock or the Start menu.
+
+#### Key store
+
+Do not write the key in a script. Without a key argument, `mospi_key_set()` asks for it:
+
+```{r key-prompt, eval=FALSE}
+mospi_key_set(237, persist = TRUE)
+```
+
+The key goes into `keys.json` in `tools::R_user_dir("mospiR", "config")`. On macOS and Linux only you can read this file. `MOSPI_KEYS_FILE` changes the location.
+
+```{r key-demo-start, include=FALSE, eval=TRUE}
+# the output of the next chunk must not show the keys of the person who builds this page
+demo_env <- Sys.getenv()
+demo_env <- demo_env[grepl("^MOSPI_", names(demo_env))]
+Sys.unsetenv(names(demo_env))
+old_keys_opt <- options(mospiR.keys = NULL)
+Sys.setenv(MOSPI_KEYS_FILE = tempfile(fileext = ".json"))
+```
+
+```{r keys-offline-demo, eval=TRUE}
+# an example key, for this session only
+mospi_key_set(237, "example-key-12345")
+mospi_key_list()
+mospi_key_remove(237)
+```
+
+```{r key-demo-end, include=FALSE, eval=TRUE}
+Sys.unsetenv("MOSPI_KEYS_FILE")
+options(old_keys_opt)
+if (length(demo_env)) do.call(Sys.setenv, as.list(demo_env))
+```
+
+`mospi_key_get(237)` returns the resolved key for a dataset.
+`mospi_key_remove(237, persist = TRUE)` also deletes the key from the key store.
+
+A survey name works in place of the ID if it matches one dataset, for example `mospi_key_set("HCES 2023-24", persist = TRUE)`. If it matches more than one round, `mospi_key_set()` does not save the key.
+
+#### Environment variables
+
+Add one line for each dataset to `~/.Renviron` (`usethis::edit_r_environ()` opens this file).
+
+```
+# portal ID (recommended: short and exact)
+MOSPI_KEY_237=your_hces_2023_24_key
+
+# idno in capital letters, with _ for all other characters
+MOSPI_KEY_DDI_IND_MOSPI_NSS_HCES23_24=your_hces_2023_24_key
+
+# survey name
+MOSPI_KEY_HCES_2023_24=your_hces_2023_24_key
+MOSPI_KEY_NHTS=your_nhts_key
+```
+
+Restart R, or run `readRenviron("~/.Renviron")`. In `~/.zshrc` or `~/.bashrc`, put `export` before each name and open a new terminal.
+
+Do not commit a file that contains a key.
+
+### Test a key
+
+`list_files()` uses the key but downloads nothing:
+
+```{r key-test, eval=FALSE}
+list_files(237)
+```
+
+`mospi_sitrep()` shows how many keys mospiR finds, and `mospi_key_list()` shows where each one comes from.
+
+### Solve key problems
+
+| Problem | Cause and solution |
+|---|---|
+| `HTTP 403`, `Invalid API key`, or `HTTP 400`, `Invalid API Key and Study ID` | The key is for a different dataset, or is not complete. Copy it again from `mospi_key_url(id)`. |
+| `MoSPI API key is not set` | `mospiR` finds no key. Check the spelling: use `MOSPI_KEY_<id>` or `MOSPI_<NAME>_KEY`. |
+| The key works in the terminal but not in RStudio | The key is in `~/.zshrc`. Use the key store or `~/.Renviron`. |
+| A change in `~/.Renviron` has no effect | Restart R. If the project has its own `.Renviron`, R does not read `~/.Renviron`. |
+| Only the last key works | Two lines have the same name, for example `MOSPI_KEY`. Give each key the name of its dataset. |
+
+### Use keys in GitHub Actions
+
+Save each key as a repository secret in the GitHub web UI or with the optional GitHub CLI (`gh`):
+
+```bash
+gh secret set MOSPI_KEY_237
+```
+
+Then give the secret to the step that needs it:
+
+```yaml
+- name: Download data
+  run: Rscript download.R
+  env:
+    MOSPI_KEY_237: ${{ secrets.MOSPI_KEY_237 }}
+```
+
+GitHub does not give secrets to workflows from pull requests of forks, so a download step fails there.
+
+### Which key mospiR uses
+
+`mospiR` tries keys in this order:
+
+| Priority | Source | Example |
+|---|---|---|
+| 1 | Explicit `api_key` argument (no fallback) | `list_files(id, api_key = "...")` |
+| 2 | Exact `id` / `idno` key (session -> option -> environment -> store) | `MOSPI_KEY_237`, `mospi_key_set(id, ...)` |
+| 3 | Unique survey shorthand | `MOSPI_KEY_NHTS`, `MOSPI_KEY_HCES_2023_24` |
+| 4 | Matching survey-family key | `MOSPI_KEY_HCES`, `MOSPI_HCES_KEY` |
+| 5 | Global fallback environment variable | `MOSPI_KEY`, then `MOSPI_API_KEY` |
+| 6 | Keys with a name that matches no dataset (when no matching key exists, or on HTTP 400/401/403) | `MOSPI_BACKUP_KEY` |
+
+Once a key works, `mospiR` reuses it for every file in the dataset. `mospiR` does not send a key that you saved for a different dataset. If the portal rejects a key, `mospiR` tries the next one, up to `options(mospiR.max_key_attempts = 10L)` keys. To turn this off, set `options(mospiR.key_fallback = FALSE)` or `MOSPI_KEY_FALLBACK=false`.
+
+If no key works, `mospiR` prints the portal message, the **Get Microdata** URL, and the `MOSPI_KEY_<id>` variable name for that dataset.
 
 ## Listing datasets and study metadata
 
 `list_datasets()` gets the full catalog from the public NADA search endpoint and caches it for the current R session.
-To find datasets, use `query`. The function searches dataset titles, `idno` codes, and collection names on your computer, ignoring letter case.
+Pass a search string to filter titles, `idno` codes, and collection names. Letter case does not matter.
+`mospi_search()` searches the Microdata Portal and eSankhyiki:
 
 ```{r list-all}
 datasets <- list_datasets()
 cat("Total datasets:", nrow(datasets), "\n")
-head(datasets[, c("idno", "title")], 6)
+head(datasets[, c("id", "idno", "title")], 6)
 ```
 
 ```{r search}
-plfs <- list_datasets(query = "PLFS")
-plfs[, c("idno", "title")]
+plfs <- list_datasets("PLFS")
+plfs[, c("id", "idno", "title")]
+head(mospi_search("PLFS"), 8)
 ```
 
 Use `get_metadata()` to inspect a study before downloading its files:
@@ -71,6 +211,16 @@ Use `get_metadata()` to inspect a study before downloading its files:
 ```{r metadata}
 get_metadata("DDI-IND-CSO-PLFS-2020-21")
 ```
+
+### Choose a microdata workflow
+
+| Survey format | Recommended function | Notes |
+|---|---|---|
+| CSV archive (for example HCES 2023-24) | `open_microdata()` | One download, converts to Parquet, queries on disk with DuckDB |
+| Fixed-width `.txt` with DDI or Excel layout | `read_microdata()` | Supports `apply_decimals`, `apply_labels()`, and `stream = TRUE` |
+| PDFs, documentation, or other archives | `download_file()` + `extract_archive()` | Use `write_manifest()` / `verify_manifest()` to track checksums |
+
+For `.Nesstar` binary survey archives, use the companion package [`nesstarR`](https://nesstarr.saketlab.org).
 
 ## Listing and downloading files
 
@@ -91,7 +241,10 @@ path <- download_file(
 ```
 
 `download_dataset()` downloads all files in a dataset, or only those matching `pattern`.
-Set `manifest = TRUE` to record MD5 checksums in `mospi-manifest.csv`, then check them later with `verify_manifest()`:
+If some files fail, the returned path vector carries `attr(paths, "failed")`.
+Set `manifest = TRUE` to record MD5 checksums in `mospi-manifest.csv`, or call `write_manifest()` directly.
+`verify_manifest()` reports each file status as `"ok"`, `"modified"`, `"missing"`, or `"unsafe"`.
+`extract_archive()` extracts one or more archives safely (on Linux, install `unar` for RAR4 archives):
 
 ```{r download-dataset, eval=FALSE}
 paths <- download_dataset(
@@ -100,6 +253,9 @@ paths <- download_dataset(
   pattern     = "\\.zip$",
   manifest    = TRUE
 )
+attr(paths, "failed")
+extract_archive(paths)
+write_manifest("data/asi-2019-20", dataset_id = "DDI-IND-NSO-ASI-2019-20")
 verify_manifest("data/asi-2019-20")
 ```
 
@@ -114,10 +270,36 @@ result <- download_file(
 )
 ```
 
+## Open a survey without loading it into memory
+
+`open_microdata()` downloads the CSV archive of a survey one time, converts each table to Parquet, and deletes the archive.
+It returns a `dplyr` table that stays on disk. DuckDB runs the calculation, and `collect()` brings the result into R.
+It needs an API key plus `dplyr`, `dbplyr`, `duckdb`, `DBI`, and `xml2`.
+
+- `open_microdata()` works only for surveys that have a **CSV** archive (pass `archive = "..."` if a study has more than one CSV archive).
+- If conversion fails, `mospiR` keeps the raw files in `<dir>/<idno>/raw` so you do not have to download them again.
+
+```{r open-microdata, eval=FALSE}
+library(dplyr)
+
+# Without a table name, open_microdata() prints the table names and returns NULL.
+# Use get_codebook(id)$files to get them as a data frame.
+open_microdata("DDI-IND-MOSPI-NSS-HCES23-24", dir = "data")
+
+# LEVEL - 03 has household characteristics. Sector: "1" = Rural, "2" = Urban.
+# Multiplier has two implied decimal places (cancels in ratios).
+open_microdata("DDI-IND-MOSPI-NSS-HCES23-24", "LEVEL - 03", dir = "data") |>
+  group_by(Sector) |>
+  summarise(size = sum(HH_Size_FDQ * Multiplier, na.rm = TRUE) / sum(Multiplier, na.rm = TRUE)) |>
+  collect()
+```
+
+[Map household expenditure by NSS region](https://mospir.saketlab.org/articles/nss-regions.html) is a full example with maps.
+
 ## Codebooks, fixed-width files, and labels
 
-Install `xml2` to parse DDI codebooks from the portal (`get_ddi()`) or from disk (`read_ddi()`).
-The package ships a small synthetic DDI codebook and fixed-width file for offline demonstrations:
+Install `xml2` to parse DDI codebooks from the portal (`get_codebook()`) or from disk (`read_ddi()`).
+This example uses the synthetic sample files in the package:
 
 ```{r ddi-offline, eval=requireNamespace("xml2", quietly = TRUE)}
 library(mospiR)
@@ -131,7 +313,7 @@ ddi
 find_variables(ddi, "expenditure")[, c("file", "name", "label")]
 find_variables(ddi, "maharashtra", in_values = TRUE)[, c("file", "name", "label")]
 
-# Read fixed-width data and apply variable + value labels
+# Read fixed-width data and scale implied decimals from the DDI (defaults to FALSE)
 df <- read_microdata(txt_path, ddi = ddi, file = "households", apply_decimals = TRUE)
 labelled <- apply_labels(df, ddi = ddi, file = "households")
 labelled
@@ -142,46 +324,74 @@ file.exists(csv_out)
 unlink(csv_out)
 ```
 
-If `nanoparquet` (or `arrow`) or `duckdb` + `DBI` are installed, you can write
-Parquet files and DuckDB tables directly from `export_data()`,
-`read_microdata()`, `apply_labels()`, or `esankhyiki_data()`:
+In the `ddi` summary, `position_source` shows where byte positions came from (`"explicit"`, `"width"`, or `"none"`).
+When a DDI has `position_source = "none"` and the study ships an Excel layout file, parse it with `read_layout_excel()`.
+Use `view_ddi(ddi)` to open a searchable HTML codebook in your browser or RStudio Viewer.
+For large fixed-width files, pass `stream = TRUE` to `read_microdata()` to write chunks to Parquet or DuckDB.
+
+Install `nanoparquet` (or `arrow`) for Parquet output, and `duckdb` with `DBI` for DuckDB output.
+`export_data()`, `read_microdata()`, `apply_labels()`, and `esankhyiki_data()` can write both formats:
 
 ```{r export-parquet-duckdb, eval=FALSE}
 # Export labelled microdata to Parquet
 apply_labels(df, ddi = ddi, file = "households", output = "households.parquet")
 
-# Store multiple tables in one DuckDB database
+# Store multiple tables in one DuckDB database (state_code "99" = All India)
 export_data(labelled, "mospi.duckdb", table = "households")
 esankhyiki_data(
   "CPI",
   base_year = "2012", series = "Current", year = "2025", state_code = "99",
-  output = "mospi.duckdb", table = "cpi_2025"
+  all_pages = TRUE, output = "mospi.duckdb", table = "cpi_2025"
 )
 ```
 
-## HCES rounds
+## Survey helpers
 
-The portal contains multiple rounds of the Household Consumer Expenditure Survey (HCES).
-Find them with `query = "consumer expenditure"` and download each round in a loop:
+`mospi_states()` lists MoSPI state and UT codes (including the 2020 merger of `"25"` and `"26"` into `"38"`).
+`standardize_states()` harmonizes misspelled state names and numeric codes:
 
-```{r hces-find}
-hces_all <- list_datasets(query = "consumer expenditure")
-cat("Matching datasets:", nrow(hces_all), "\n")
-hces_all[, c("idno", "title")]
+```{r helpers-offline, eval=TRUE}
+head(mospi_states(), 6)
+standardize_states(c("07", 27, "Gujrat", "Maharastra", "Andhra Pardesh"))
 ```
 
+Use `compute_multiplier()` for official sampling weights, `weighted_summary()` for grouped weighted means across any survey, and `build_hhid()` for composite household IDs (set `include_visit = TRUE` for rotational PLFS panels):
+
+```{r helpers-usage, eval=FALSE}
+w <- compute_multiplier(df, survey = "hces", person_weight = TRUE)
+weighted_summary(df, "mpce", weight = w, by = "Sector")
+hhid <- build_hhid(df)
+```
+
+See [Map household expenditure by NSS region](https://mospir.saketlab.org/articles/nss-regions.html) for a full HCES 2023-24 walkthrough.
+
+## HCES rounds
+
+Older rounds (through 2011-12) use *"Consumer Expenditure"* in the title, while 2022-23 onward use *"Consumption Expenditure"*.
+`list_datasets("HCES")` finds both:
+
+```{r hces-find}
+hces_all <- list_datasets("HCES")
+cat("Matching datasets:", nrow(hces_all), "\n")
+hces_all[, c("id", "idno", "title")]
+```
+
+Save the API key of each round first. The downloads can take several gigabytes, and `mospiR` sends at most 10 requests per minute:
+
 ```{r hces-download, eval=FALSE}
-for (id in hces_all$idno) {
+rounds <- c("DDI-IND-MOSPI-NSSO-62Rnd-Sch1.0-2005-06", "DDI-IND-MOSPI-NSS-HCES23-24")
+for (id in rounds) {
+  # mospi_key_url(id, browse = TRUE)
+  # mospi_key_set(id, persist = TRUE)
   download_dataset(id, file.path("data", "hces", id), manifest = TRUE)
 }
 ```
 
-For a complete worked example that reproduces published NSS Report No. 523 MPCE figures from unit-level HCES data, see the [Reproduce a published HCES estimate](https://mospir.saketlab.org/articles/hces-mpce.html) article.
+For a worked base-R example that reproduces NSS Report No. 523 MPCE values, see [Reproduce a published HCES estimate](https://mospir.saketlab.org/articles/hces-mpce.html).
 
 ## eSankhyiki aggregate statistics
 
-You can also query published macro, labour, price, industrial, and social
-indicators from <https://esankhyiki.mospi.gov.in> without an API key:
+You can query published macro, labour, price, industrial, and social indicators from <https://esankhyiki.mospi.gov.in> without an API key:
 
 ```{r esankhyiki, eval=FALSE}
 esankhyiki_datasets(query = "CPI")
@@ -190,107 +400,53 @@ esankhyiki_filters("PLFS", indicator_code = 1, frequency_code = 1)
 esankhyiki_data(
   "CPI",
   base_year = "2012", series = "Current",
-  year = "2025", state_code = "99",
+  year = "2025", state_code = "99", # All India
   limit = 20
 )
 ```
 
-For a full guide to querying CPI inflation, PLFS labour force participation rates, and Parquet or DuckDB export, see the [Query Indian macro and social statistics from eSankhyiki](https://mospir.saketlab.org/articles/esankhyiki.html) article.
+For CPI and PLFS examples, state codes, and pagination, see [Query Indian macro and social statistics from eSankhyiki](https://mospir.saketlab.org/articles/esankhyiki.html).
+
+## Disk cache and diagnostics
+
+The persistent disk cache is off by default. Enable it with `options(mospiR.cache = TRUE)` in R (or `MOSPI_CACHE=true` for R and the CLI):
+
+```{r cache-diagnostics, eval=FALSE}
+options(mospiR.cache = TRUE)
+mospi_cache_dir()
+mospi_cache_info()
+mospi_cache_clear()
+
+# Check keys, CLI, cache, optional packages, and live portal reachability
+mospi_sitrep(check_network = TRUE)
+```
 
 ## Command-line interface (CLI)
 
-You can run every microdata and eSankhyiki operation directly from a bash or
-zsh terminal without opening R or RStudio.
-See the [Use mospiR from the command line (CLI)](https://mospir.saketlab.org/articles/cli.html) article for live terminal examples, shell tab completion, out-of-core `--stream` exports, and the complete command reference.
-
-### Install the `mospi` command
-
+The `mospi` command runs the microdata and eSankhyiki workflows from bash or zsh.
 Run `install_cli()` once in R to link `mospi` into `~/.local/bin` on macOS/Linux (or create a `mospi.cmd` wrapper on Windows):
 
 ```{r install-cli-r, eval=FALSE}
 mospiR::install_cli()
 ```
 
-Or link the executable returned by `mospi_cli_path()` manually in bash/zsh:
+See [Use mospiR from the command line (CLI)](https://mospir.saketlab.org/articles/cli.html) for examples, tab completion, and the command reference.
 
-```bash
-mkdir -p ~/.local/bin
-ln -sf "$(Rscript -e 'cat(mospiR::mospi_cli_path())')" ~/.local/bin/mospi
-mospi --version
-mospi --help
-```
-
-### Search microdata and inspect codebooks (no API key)
-
-```bash
-# Search the microdata catalog
-mospi datasets --query PLFS
-mospi datasets --query ASI --format csv > asi_catalog.csv
-
-# Inspect study metadata
-mospi info DDI-IND-CSO-PLFS-2020-21
-
-# Inspect a DDI codebook and search variables (including category labels)
-mospi ddi DDI-IND-CSO-PLFS-2020-21 --save plfs_2020_21.xml
-mospi vars plfs_2020_21.xml education --format tsv
-mospi vars plfs_2020_21.xml urban --in-values --format json
-```
-
-### Download, verify, extract, and convert microdata to Parquet or DuckDB
-
-```bash
-# Download only CSV archives and write an MD5 manifest
-mospi download DDI-IND-NSO-ASI-2020-21 data/asi --pattern 'Csv\.zip$' --manifest
-
-# Verify checksums (exits with status 1 if any file is modified or missing)
-mospi manifest verify data/asi
-
-# Extract an archive safely
-mospi extract data/asi/ASI_DATA_2020_21_CSV.zip
-
-# Parse a fixed-width file, apply DDI labels, and export to Parquet or DuckDB
-mospi read data/plfs/HHRV.TXT --ddi 206 --file hhrv --label --out hhrv.parquet
-mospi read data/plfs/HHRV.TXT --ddi 206 --file hhrv --label \
-  --out mospi.duckdb --table plfs_hhrv
-```
-
-### Query eSankhyiki statistics to CSV, Parquet, or DuckDB (no API key)
-
-```bash
-# Discover datasets, indicators, and valid filter codes
-mospi stats datasets --query inflation
-mospi stats indicators PLFS
-mospi stats filters PLFS indicator_code=1 frequency_code=1
-
-# Fetch CPI and PLFS tables directly into Parquet or a shared DuckDB database
-mospi stats data CPI base_year=2012 series=Current year=2025 state_code=99 \
-  --all-pages --out cpi_2025.parquet
-
-mospi stats data CPI base_year=2012 series=Current year=2025 state_code=99 \
-  --out mospi.duckdb --table cpi_2025
-
-mospi stats data PLFS indicator_code=1 frequency_code=1 "year=PLFS 2024" \
-  state_code=99 --all-pages --out mospi.duckdb --table plfs_2024
-
-# Append another year into an existing DuckDB table
-mospi stats data PLFS indicator_code=1 frequency_code=1 "year=PLFS 2025" \
-  state_code=99 --all-pages --out mospi.duckdb --table plfs_2024 --append
-```
-
-You can also invoke the bundled CLI script directly on the offline sample
-shipped with the package:
+This example runs the CLI on the sample files in the package:
 
 ```{r cli-offline-demo, eval=.Platform$OS.type != "windows" && requireNamespace("xml2", quietly = TRUE)}
 xml_path <- system.file("extdata", "sample-ddi.xml", package = "mospiR")
 txt_path <- system.file("extdata", "sample-microdata.txt", package = "mospiR")
 out_csv <- tempfile(fileext = ".csv")
+r_libs <- paste(c(dirname(system.file(package = "mospiR")), .libPaths()), collapse = .Platform$path.sep)
 
 status <- system2(
   mospi_cli_path(),
   c(
     "read", txt_path, "--ddi", xml_path,
     "--file", "households", "--apply-decimals", "--label", "--out", out_csv
-  )
+  ),
+  env = paste0("R_LIBS=", r_libs)
 )
 status
 read.csv(out_csv)
@@ -299,10 +455,11 @@ unlink(out_csv)
 
 ## Further reading
 
-- [Use mospiR from the command line (CLI)](https://mospir.saketlab.org/articles/cli.html) — `install_cli()`, acronym search (`mospi search NHTS`), live Parquet/DuckDB streaming, and tab completion.
-- [Query Indian macro and social statistics from eSankhyiki](https://mospir.saketlab.org/articles/esankhyiki.html) — key-free CPI, PLFS, HCES, and NAS tables.
-- [Reproduce a published HCES estimate](https://mospir.saketlab.org/articles/hces-mpce.html) — end-to-end MPCE estimation verified against NSS Report No. 523.
+- [Map household expenditure by NSS region](https://mospir.saketlab.org/articles/nss-regions.html): HCES 2023-24 unit data, official MPCE, and maps of all recent NSS regions.
+- [Use mospiR from the command line (CLI)](https://mospir.saketlab.org/articles/cli.html): keys, downloads, and Parquet or DuckDB export from the terminal.
+- [Query Indian macro and social statistics from eSankhyiki](https://mospir.saketlab.org/articles/esankhyiki.html): CPI and PLFS tables without a key.
+- [Reproduce a published HCES estimate](https://mospir.saketlab.org/articles/hces-mpce.html): MPCE from the NSS 62nd round, compared with Report No. 523.
 
-```{r cleanup, include=FALSE}
+```{r cleanup, include=FALSE, eval=TRUE}
 options(old_opt)
 ```

@@ -16,15 +16,16 @@ download_file(
 )
 }
 \arguments{
-\item{dataset_id}{Dataset \code{idno} or numeric portal \code{id}.}
+\item{dataset_id}{Dataset \code{idno}, numeric portal \code{id}, or a survey name that
+matches one dataset (for example \code{"NHTS"}).}
 
 \item{file_name}{File name from the \code{name} column of \code{\link[=list_files]{list_files()}}.}
 
 \item{folder_path}{Destination directory. The function makes the directory
 if it does not exist.}
 
-\item{api_key}{MoSPI API key. If \code{NULL} (default), read from \code{MOSPI_KEY}
-(or \code{MOSPI_API_KEY}) via \code{\link[=mospi_api_key]{mospi_api_key()}}.}
+\item{api_key}{MoSPI API key for this dataset. If \code{NULL} (default),
+\code{\link[=mospi_key_get]{mospi_key_get()}} finds the key.}
 
 \item{.files_cache}{A file list from \code{\link[=list_files]{list_files()}}. If \code{NULL} (default),
 the function gets the file list from the portal. Use this argument when
@@ -46,7 +47,8 @@ The path of the saved file, as an invisible value. \code{NULL} if the
 download is not successful.
 }
 \description{
-Download a single file from a dataset
+Downloads one file from a dataset. Needs the API key for that dataset (see
+\code{\link[=mospi_key_url]{mospi_key_url()}}).
 }
 \examples{
 \dontshow{if (nzchar(Sys.getenv("MOSPI_KEY"))) withAutoprint(\{ # examplesIf}

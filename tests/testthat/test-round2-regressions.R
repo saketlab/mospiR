@@ -186,7 +186,8 @@ test_that("download URL keeps base64 '=' literal and encodes '/' only, and redir
 
   dir <- withr::local_tempdir()
   res <- suppressMessages(mospiR:::.download_one_file(
-    "DDI-1", "doc.pdf", "Q29kZWxpc3QyMS5wZGY=", dir, "secret-key"
+    "DDI-1", "doc.pdf", "Q29kZWxpc3QyMS5wZGY=", dir,
+    list(key = "secret-key", source = "argument", tier = "explicit")
   ))
   expect_true(file.exists(res))
   # '=' MUST NOT be percent-encoded to %3D

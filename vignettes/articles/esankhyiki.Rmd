@@ -6,9 +6,9 @@ title: "Query Indian macro and social statistics from eSankhyiki"
 knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
 ```
 
-In this article we query published Indian official statistics from the
-[eSankhyiki portal](https://esankhyiki.mospi.gov.in) using `mospiR`.
-This does not require an API key. 
+In this article you query Indian official statistics from the
+[eSankhyiki portal](https://esankhyiki.mospi.gov.in).
+No API key is necessary.
 
 ## 1. Discover datasets
 
@@ -23,8 +23,8 @@ cat("Datasets available on eSankhyiki:", nrow(all_ds), "\n")
 head(all_ds[, c("dataset", "name")], 10)
 ```
 
-Use `query` to filter by topic, or `mospi_search()` to search across both
-eSankhyiki and the unit-level microdata catalog together:
+Use `query` to filter by topic, or `mospi_search()` to search
+eSankhyiki and the microdata catalog:
 
 ```{r search}
 esankhyiki_datasets(query = "inflation")[, c("dataset", "name")]
@@ -37,15 +37,33 @@ Always check indicators and valid filter codes before querying data.
 
 ```{r indicators-filters}
 esankhyiki_indicators("CPI")
+cpi_filters <- esankhyiki_filters("CPI", base_year = "2012", level = "Group")
+cpi_filters
 
 plfs_ind <- esankhyiki_indicators("PLFS")
-head(plfs_ind[, intersect(c("group", "indicator_code", "description"), names(plfs_ind))], 8)
+head(as.data.frame(plfs_ind)[, intersect(c("group", "indicator_code", "description"), names(plfs_ind))], 8)
 
 plfs_filters <- esankhyiki_filters("PLFS", indicator_code = 1L, frequency_code = 1L)
 plfs_filters
 ```
 
+The `state` table gives the state codes of a dataset:
+
+```{r state-codes}
+head(cpi_filters$filters$state, 5)
+head(plfs_filters$filters$state, 5)
+```
+
+> **Warning:** eSankhyiki datasets do **not** share one numeric `state_code` scheme.
+> For example, Andhra Pradesh is `28` in CPI (base year 2012) and `1` in PLFS.
+> Always check `filters$state`, and join datasets on the text `state` column after `standardize_states()`.
+
 ## 3. Fetch CPI inflation series
+
+For 2025 CPI data, use `base_year = "2012"` (the `2024` base year starts in 2026) and `state_code = "99"` for All India.
+`limit` sets rows per page (default `100L`).
+Set `all_pages = TRUE` to fetch all pages up to `max_pages` (default `50L`).
+Pagination metadata is stored in `attr(cpi, "meta_data")`; if a later page fails, `attr(cpi, "incomplete")` is `TRUE`.
 
 ```{r cpi-data}
 cpi <- esankhyiki_data(
@@ -56,10 +74,13 @@ cpi <- esankhyiki_data(
   state_code = "99",
   limit = 50L
 )
-head(cpi[, intersect(c("year", "month", "sector", "group", "index", "inflation"), names(cpi))], 10)
+head(cpi[, intersect(c("year", "month", "sector", "group", "subgroup", "index", "inflation"), names(cpi))], 10)
 ```
 
 ## 4. Fetch PLFS labour force participation rates
+
+In PLFS calendar years (such as `"PLFS 2024"`), breakdowns such as religion, social group, and education are separate tables.
+Filter to one status and breakdown (here `weekly_status_code = 1L` for `PS+SS` and `religion_code = 1L` for `all`) to get unambiguous headline rates:
 
 ```{r plfs-data}
 plfs <- esankhyiki_data(
@@ -67,13 +88,17 @@ plfs <- esankhyiki_data(
   indicator_code = 1L,
   frequency_code = 1L,
   year = "PLFS 2024",
-  state_code = 99L,
+  state_code = "99",
+  weekly_status_code = 1L,
+  religion_code = 1L,
   limit = 10L
 )
-head(plfs[, intersect(c("year", "state", "sector", "gender", "AgeGroup", "value", "unit"), names(plfs))], 10)
+head(plfs[, intersect(c("year", "state", "sector", "gender", "AgeGroup", "weekly_status", "religion", "value", "unit"), names(plfs))], 10)
 ```
 
 ## 5. Save directly to Parquet or DuckDB (R or CLI)
+
+Install `nanoparquet` (or `arrow`) for Parquet output, and `duckdb` with `DBI` for DuckDB output.
 
 ```r
 # Store multiple MoSPI tables in one DuckDB database
@@ -84,7 +109,7 @@ esankhyiki_data(
 )
 ```
 
-Or run the same workflow straight from bash without opening R:
+Run `mospiR::install_cli()` once, then run the same queries from bash:
 
 ```bash
 mospi stats data CPI base_year=2012 series=Current year=2025 state_code=99 \
@@ -93,3 +118,5 @@ mospi stats data CPI base_year=2012 series=Current year=2025 state_code=99 \
 mospi stats data PLFS indicator_code=1 frequency_code=1 "year=PLFS 2024" state_code=99 \
   --all-pages --out mospi.duckdb --table plfs_2024
 ```
+
+See [Use mospiR from the command line (CLI)](cli.html) for more terminal examples, and [Getting started](mospiR.html) for microdata workflows.

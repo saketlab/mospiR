@@ -85,15 +85,14 @@ mospi_search <- function(query, refresh = FALSE) {
 #' mospi_sitrep()
 mospi_sitrep <- function(check_network = FALSE) {
   ver <- tryCatch(as.character(utils::packageVersion("mospiR")), error = function(e) "dev")
-  key_primary <- Sys.getenv("MOSPI_KEY", unset = "")
-  key_alt <- Sys.getenv("MOSPI_API_KEY", unset = "")
-  key_source <- if (nzchar(key_primary)) {
-    "MOSPI_KEY (set)"
-  } else if (nzchar(key_alt)) {
-    "MOSPI_API_KEY (set)"
+  globals <- .global_keys()
+  key_source <- if (length(globals) > 0L) {
+    paste(globals[[1L]]$source, "(set)")
   } else {
     "not set (public endpoints still work)"
   }
+  ds_keys <- .key_table(.sorted_dataset_keys())
+  key_store_path <- .mospi_keys_path()
 
   cli_script <- mospi_cli_path()
   cli_on_path <- Sys.which("mospi")
@@ -176,6 +175,8 @@ mospi_sitrep <- function(check_network = FALSE) {
       version = ver,
       r_version = R.version.string,
       api_key = key_source,
+      dataset_keys = ds_keys,
+      key_store_path = key_store_path,
       cli_script = cli_script,
       cli_on_path = if (nzchar(cli_on_path)) unname(cli_on_path) else NA_character_,
       cache = cache_status,
@@ -214,6 +215,20 @@ print.mospi_sitrep <- function(x, ...) {
   } else {
     .ui_badge(x$api_key, "warn")
   }
+  ds_keys <- if (is.data.frame(x$dataset_keys)) x$dataset_keys else data.frame()
+  ds_key_badge <- if (nrow(ds_keys) > 0L) {
+    src <- sub(":.*", "", ds_keys$source)
+    src_counts <- table(factor(src, unique(src)))
+    breakdown <- paste(paste0(src_counts, " ", names(src_counts)), collapse = ", ")
+    store_txt <- if (.is_nonempty_string(x$key_store_path) && file.exists(x$key_store_path)) {
+      paste0(" ", cli::col_silver(shorten_home(x$key_store_path)))
+    } else {
+      ""
+    }
+    paste0(.ui_badge(paste0(nrow(ds_keys), " configured (", breakdown, ")"), "ok"), store_txt)
+  } else {
+    .ui_badge("none (use mospi_key_set() or MOSPI_KEY_<id>)", "dim")
+  }
   cli_badge <- if (!is.na(x$cli_on_path)) {
     .ui_badge(shorten_home(x$cli_on_path), "ok")
   } else {
@@ -239,9 +254,10 @@ print.mospi_sitrep <- function(x, ...) {
     if (isTRUE(x$tools[[nm]])) .ui_badge(nm, "ok") else .ui_badge(nm, "dim")
   }, character(1))
 
-  labels <- c("API key", "CLI", "Disk cache", "Packages", "Tools")
+  labels <- c("Global key", "Dataset keys", "CLI", "Disk cache", "Packages", "Tools")
   values <- c(
     key_badge,
+    ds_key_badge,
     cli_badge,
     cache_badge,
     paste(pkg_badges, collapse = "  "),
@@ -284,7 +300,7 @@ print.mospi_sitrep <- function(x, ...) {
 #' questions, and category value labels, and optionally opens it in your
 #' browser or RStudio Viewer.
 #'
-#' @param ddi A `mospi_ddi` object from [get_ddi()] or [read_ddi()].
+#' @param ddi A `mospi_ddi` object from [get_codebook()] or [read_ddi()].
 #' @param file Optional data file name or `file_id` to display. `NULL`
 #'   (default) includes all files in the codebook.
 #' @param output Optional path to write the HTML file. Defaults to a temporary
@@ -303,7 +319,7 @@ print.mospi_sitrep <- function(x, ...) {
 #' unlink(html)
 view_ddi <- function(ddi, file = NULL, output = NULL, browse = interactive()) {
   if (!inherits(ddi, "mospi_ddi")) {
-    message("ddi must be a mospi_ddi object from get_ddi() or read_ddi().")
+    message("ddi must be a mospi_ddi object from get_codebook() or read_ddi().")
     return(invisible(NULL))
   }
   vars <- ddi$variables

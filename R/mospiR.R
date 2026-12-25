@@ -151,7 +151,7 @@
   df[, c(front, rest), drop = FALSE]
 }
 
-.download_one_file <- function(dataset_id, file_name, b64, folder_path, api_key,
+.download_one_file <- function(dataset_id, file_name, b64, folder_path, key_info,
                                expected_size = NULL, progress = TRUE,
                                progress_label = NULL) {
   safe_name <- .safe_filename(file_name)
@@ -182,75 +182,91 @@
   expected_bytes <- if (!is.null(expected_size)) .parse_size_string(expected_size) else NA_real_
   pb_lbl <- if (.is_nonempty_string(progress_label)) progress_label else safe_name
 
-  tryCatch(
-    {
-      resp <- NULL
-      if (!.resume_part(
-        url, api_key, safe_name, part_path,
-        is_html_ext = is_html_ext,
+  # NULL if the portal answered but the file is not usable
+  attempt <- function(key) {
+    resp <- NULL
+    if (!.resume_part(
+      url, key, safe_name, part_path,
+      is_html_ext = is_html_ext,
+      progress = progress,
+      progress_label = pb_lbl,
+      expected_bytes = expected_bytes
+    )) {
+      resp <- .request_with_retry(
+        url, key,
+        path = part_path,
         progress = progress,
         progress_label = pb_lbl,
         expected_bytes = expected_bytes
-      )) {
-        resp <- .request_with_retry(
-          url, api_key,
-          path = part_path,
-          progress = progress,
-          progress_label = pb_lbl,
-          expected_bytes = expected_bytes
-        )
-      }
-
-      actual <- file.size(part_path)
-      if (is.na(actual) || actual == 0) {
-        unlink(part_path)
-        message("Cannot download '", safe_name, "': the response body is empty")
-        return(NULL)
-      }
-
-      if (!is_html_ext && (.is_html_response(resp) || .looks_like_html(part_path))) {
-        unlink(part_path)
-        message(
-          "Cannot download '", safe_name,
-          "': the portal returned an HTML page instead of the file"
-        )
-        return(NULL)
-      }
-
-      if (!.atomic_rename(part_path, file_path)) {
-        message("Cannot move the downloaded file to '", file_path, "'")
-        return(NULL)
-      }
-
-      if (!is.null(expected_size)) {
-        expected_bytes <- .parse_size_string(expected_size)
-        if (!is.na(expected_bytes) && actual < expected_bytes * 0.9) {
-          message(
-            "Warning: the size of '", safe_name, "' is not correct: ",
-            "expected approximately ", expected_size, ", received ",
-            format(actual, big.mark = ","), " bytes"
-          )
-        }
-      }
-
-      message(
-        "Downloaded: ", file_path,
-        " (", format(actual, big.mark = ","), " bytes)"
       )
-      file_path
-    },
-    error = function(e) {
-      # httr2 writes the HTTP error body to the .part; never resume it
-      if (inherits(e, "httr2_http") || !isTRUE(file.size(part_path) > 0)) {
-        unlink(part_path)
-      }
-      message("Cannot download '", safe_name, "': ", conditionMessage(e))
-      if (isTRUE(file.size(part_path) > 0)) {
-        message("The partial download is kept. The next download tries to continue it.")
-      }
-      NULL
     }
+
+    actual <- file.size(part_path)
+    if (is.na(actual) || actual == 0) {
+      unlink(part_path)
+      message("Cannot download '", safe_name, "': the response body is empty")
+      return(NULL)
+    }
+
+    if (!is_html_ext && (.is_html_response(resp) || .looks_like_html(part_path))) {
+      unlink(part_path)
+      message(
+        "Cannot download '", safe_name,
+        "': the portal returned an HTML page instead of the file"
+      )
+      return(NULL)
+    }
+
+    if (!.atomic_rename(part_path, file_path)) {
+      message("Cannot move the downloaded file to '", file_path, "'")
+      return(NULL)
+    }
+    actual
+  }
+
+  res <- .try_api_keys(
+    list(key_info),
+    function(key) {
+      tryCatch(attempt(key), error = function(e) {
+        if (!isTRUE(file.size(part_path) > 0)) {
+          unlink(part_path)
+        }
+        stop(e)
+      })
+    },
+    dataset_id = dataset_id
   )
+
+  if (!res$ok) {
+    .message_key_failure(paste0("Cannot download '", safe_name, "'"), res, dataset_id)
+    if (!identical(key_info$tier, "explicit") && .is_key_rejection_error(res$err)) {
+      .clear_verified_key(dataset_id)
+    }
+    if (isTRUE(file.size(part_path) > 0)) {
+      message("The partial download is kept. The next download tries to continue it.")
+    }
+    return(NULL)
+  }
+  actual <- res$value
+  if (is.null(actual)) {
+    return(NULL)
+  }
+  if (!is.na(expected_bytes) && actual < expected_bytes * 0.9) {
+    message(
+      "Warning: the size of '", safe_name, "' is not correct: ",
+      "expected approximately ", expected_size, ", received ",
+      format(actual, big.mark = ","), " bytes"
+    )
+  }
+  if (res$tried > 1L) {
+    .record_verified_key(dataset_id, res$cand)
+    message("Using API key from ", res$cand$source, " for '", dataset_id, "'.")
+  }
+  message(
+    "Downloaded: ", file_path,
+    " (", format(actual, big.mark = ","), " bytes)"
+  )
+  file_path
 }
 
 #' Continue a partial download with an HTTP Range request
@@ -364,6 +380,26 @@
   num * multiplier
 }
 
+.filter_catalog_df <- function(df, query) {
+  if (!is.data.frame(df) || nrow(df) == 0L) {
+    return(df)
+  }
+  search_cols <- intersect(c("title", "idno", "repo_title"), names(df))
+  if (length(search_cols) == 0L) {
+    return(df[0L, , drop = FALSE])
+  }
+  haystack <- do.call(paste, lapply(search_cols, function(col) {
+    vals <- as.character(df[[col]])
+    vals[is.na(vals)] <- ""
+    vals
+  }))
+  titles <- if ("title" %in% names(df)) as.character(df$title) else rep("", nrow(df))
+  keep <- .match_catalog_query(haystack, titles, query)
+  out <- df[keep, , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}
+
 #' List datasets from the MoSPI Microdata Portal
 #'
 #' Lists all datasets from the public NADA catalog endpoint.
@@ -372,15 +408,15 @@
 #' memory for the current R session so later searches are fast.
 #' Set `refresh = TRUE` to fetch the catalog again.
 #'
-#' @param api_key Optional MoSPI API key. Kept for backward compatibility and
-#'   used only if the public catalog endpoint is not available.
-#' @param page Page number to get. If `NULL` (default), the function gets the
-#'   full catalog.
 #' @param query Text to find in dataset titles, `idno` codes, and collection
 #'   names. Upper case and lower case letters are equal. The comparison occurs
 #'   on your computer.
+#' @param page Page number to get. If `NULL` (default), the function gets the
+#'   full catalog.
 #' @param refresh If `TRUE`, fetch the catalog from the portal again instead
 #'   of using the session cache. Default is `FALSE`.
+#' @param api_key Optional MoSPI API key. Kept for backward compatibility and
+#'   used only if the public catalog endpoint is not available.
 #'
 #' @return A data frame with columns `id`, `idno`, `title`, and other catalog
 #'   metadata. `NULL` if the request is not successful.
@@ -390,10 +426,10 @@
 #' datasets <- list_datasets()
 #' head(datasets[, c("idno", "title")])
 #'
-#' plfs <- list_datasets(query = "PLFS")
+#' plfs <- list_datasets("PLFS")
 #' head(plfs[, c("idno", "title")])
-list_datasets <- function(api_key = NULL, page = NULL, query = NULL,
-                          refresh = FALSE) {
+list_datasets <- function(query = NULL, page = NULL, refresh = FALSE,
+                          api_key = NULL) {
   if (!is.null(query) && !.is_nonempty_string(query)) {
     message("query must be a single non-empty character string.")
     return(NULL)
@@ -418,7 +454,7 @@ list_datasets <- function(api_key = NULL, page = NULL, query = NULL,
     if (is.null(base)) {
       return(NULL)
     }
-    cache_key <- paste0("catalog:public:", base)
+    cache_key <- .catalog_cache_key(base)
     df <- .cache_get(cache_key, refresh = refresh)
     if (is.null(df)) {
       used_auth <- FALSE
@@ -438,28 +474,38 @@ list_datasets <- function(api_key = NULL, page = NULL, query = NULL,
   }
 
   if (!is.null(query)) {
-    if (nrow(df) == 0L) {
-      return(df)
-    }
-    search_cols <- intersect(c("title", "idno", "repo_title"), names(df))
-    if (length(search_cols) == 0L) {
-      return(df[0L, , drop = FALSE])
-    }
-    haystack <- do.call(paste, lapply(search_cols, function(col) {
-      vals <- as.character(df[[col]])
-      vals[is.na(vals)] <- ""
-      vals
-    }))
-    titles <- if ("title" %in% names(df)) as.character(df$title) else rep("", nrow(df))
-    keep <- .match_catalog_query(haystack, titles, query)
-    df <- df[keep, , drop = FALSE]
-    rownames(df) <- NULL
+    df <- .filter_catalog_df(df, query)
   }
 
   df
 }
 
+# accepts piped get_metadata() results and single catalog rows
+.unwrap_dataset_id <- function(x) {
+  if (inherits(x, "mospi_metadata")) {
+    return(x$idno)
+  }
+  if (!is.data.frame(x) || !any(c("idno", "id") %in% names(x))) {
+    return(x)
+  }
+  if (nrow(x) != 1L) {
+    message("Expected one dataset, but the table has ", nrow(x), " rows. Select one row first.")
+    return(NULL)
+  }
+  if (identical(as.character(x$portal), "esankhyiki")) {
+    message("'", x$id, "' is an eSankhyiki dataset. Use esankhyiki_data() for it.")
+    return(NULL)
+  }
+  as.character(if ("idno" %in% names(x)) x$idno else x$id)
+}
+
 .normalize_dataset_id_arg <- function(dataset_id) {
+  if (is.list(dataset_id)) {
+    dataset_id <- .unwrap_dataset_id(dataset_id)
+    if (is.null(dataset_id)) {
+      return(NULL)
+    }
+  }
   if (is.numeric(dataset_id) && length(dataset_id) == 1L &&
     !is.na(dataset_id) && is.finite(dataset_id) &&
     dataset_id >= 1 && dataset_id == floor(dataset_id)) {
@@ -475,14 +521,26 @@ list_datasets <- function(api_key = NULL, page = NULL, query = NULL,
   NULL
 }
 
+# idno, or NULL if a survey name does not match exactly one dataset
+.resolve_dataset_name <- function(id_chr) {
+  if (!.is_shorthand_key_id(id_chr)) {
+    return(id_chr)
+  }
+  r <- .resolve_shorthand_or_message(id_chr)
+  if (.is_nonempty_string(r$title)) {
+    message("Matched dataset: ", r$idno, " (", r$title, ")")
+  }
+  if (identical(r$status, "unavailable")) id_chr else r$idno
+}
+
 .resolve_dataset_idno <- function(dataset_id) {
   id_chr <- .normalize_dataset_id_arg(dataset_id)
   if (is.null(id_chr)) {
     return(NULL)
   }
 
-  if (!grepl("^[0-9]+$", id_chr)) {
-    return(id_chr)
+  if (!.is_numeric_id(id_chr)) {
+    return(.resolve_dataset_name(id_chr))
   }
 
   catalog <- list_datasets()
@@ -490,12 +548,11 @@ list_datasets <- function(api_key = NULL, page = NULL, query = NULL,
     message("Cannot look up numeric dataset id '", id_chr, "' in the catalog.")
     return(NULL)
   }
-  idx <- match(id_chr, as.character(catalog$id))
-  if (is.na(idx)) {
+  pair <- .lookup_catalog_pair(id_chr, catalog)
+  if (is.null(pair)) {
     message("Dataset id '", id_chr, "' is not in the catalog.")
-    return(NULL)
   }
-  as.character(catalog$idno[idx])
+  pair$idno
 }
 
 .resolve_dataset_numeric_id <- function(dataset_id) {
@@ -504,12 +561,22 @@ list_datasets <- function(api_key = NULL, page = NULL, query = NULL,
     return(NULL)
   }
 
-  if (grepl("^[0-9]+$", id_chr)) {
+  if (.is_numeric_id(id_chr)) {
     return(id_chr)
   }
 
+  id_chr <- .resolve_dataset_name(id_chr)
+  if (is.null(id_chr)) {
+    return(NULL)
+  }
+  # the key lookup reuses this catalog
+  pair <- .lookup_catalog_pair(id_chr, .get_catalog_df(fetch = TRUE))
+  if (!is.null(pair) && .is_numeric_id(pair$id)) {
+    return(pair$id)
+  }
+
   meta <- get_metadata(id_chr)
-  if (is.null(meta) || is.null(meta$id) || is.na(meta$id) || !grepl("^[0-9]+$", meta$id)) {
+  if (is.null(meta) || is.null(meta$id) || is.na(meta$id) || !.is_numeric_id(meta$id)) {
     message("Cannot resolve numeric portal id for dataset '", id_chr, "'.")
     return(NULL)
   }
@@ -521,18 +588,21 @@ list_datasets <- function(api_key = NULL, page = NULL, query = NULL,
 #' Gets study metadata from the public NADA catalog endpoint.
 #' No API key is necessary.
 #'
-#' @param dataset_id Dataset `idno` (for example `"DDI-IND-CSO-PLFS-2020-21"`)
-#'   or numeric portal `id` (for example `206`).
+#' @param dataset_id Dataset `idno` (for example `"DDI-IND-CSO-PLFS-2020-21"`),
+#'   numeric portal `id` (for example `206`), or a survey name that matches one
+#'   dataset (for example `"NHTS"`).
 #'
 #' @return A `mospi_metadata` list with study fields (`id`, `idno`, `title`,
 #'   `year_start`, `year_end`, `nation`, `repository`, `abstract`, `variables`,
-#'   `views`, `downloads`, `access_type`, `url`), or `NULL` if the request is
-#'   not successful.
+#'   `views`, `downloads`, `access_type`, `url`, `microdata_url`), or `NULL`
+#'   if the request is not successful.
 #' @export
 #'
 #' @examplesIf nzchar(Sys.getenv("MOSPI_KEY"))
 #' meta <- get_metadata("DDI-IND-CSO-PLFS-2020-21")
 #' meta
+#'
+#' list_datasets("NHTS") |> get_metadata()
 get_metadata <- function(dataset_id) {
   idno <- .resolve_dataset_idno(dataset_id)
   if (is.null(idno)) {
@@ -590,8 +660,13 @@ get_metadata <- function(dataset_id) {
       }
       id_str <- scalar_chr(ds$id)
       root <- .portal_root()
-      url_val <- if (!is.na(id_str) && grepl("^[0-9]+$", id_str) && !is.null(root)) {
+      url_val <- if (!is.na(id_str) && .is_numeric_id(id_str) && !is.null(root)) {
         paste0(root, "/catalog/", id_str)
+      } else {
+        NA_character_
+      }
+      microdata_url_val <- if (!is.na(url_val)) {
+        .microdata_url(id_str)
       } else {
         NA_character_
       }
@@ -609,7 +684,8 @@ get_metadata <- function(dataset_id) {
           views = scalar_int(ds$total_views),
           downloads = scalar_int(ds$total_downloads),
           access_type = scalar_chr(ds$data_access_type),
-          url = url_val
+          url = url_val,
+          microdata_url = microdata_url_val
         ),
         class = "mospi_metadata"
       )
@@ -658,6 +734,10 @@ print.mospi_metadata <- function(x, ...) {
     labels <- c(labels, "URL")
     values <- c(values, cli::col_cyan(.ui_link(x$url, x$url)))
   }
+  if (!is.null(x$microdata_url) && !is.na(x$microdata_url)) {
+    labels <- c(labels, "API key URL")
+    values <- c(values, cli::col_cyan(.ui_link(x$microdata_url, x$microdata_url)))
+  }
   if (length(labels) > 0L) {
     cat(paste(.ui_kv(labels, values), collapse = "\n"), "\n", sep = "")
   }
@@ -666,10 +746,14 @@ print.mospi_metadata <- function(x, ...) {
 
 #' List files available for a dataset
 #'
-#' @param dataset_id Dataset `idno` (for example `"DDI-IND-NSO-ASI-2020-21"`)
-#'   or numeric portal `id` (for example `206`).
-#' @param api_key MoSPI API key. If `NULL` (default), read from `MOSPI_KEY`
-#'   (or `MOSPI_API_KEY`) via [mospi_api_key()].
+#' Lists downloadable files for a dataset. Needs the API key for that dataset
+#' (see [mospi_key_url()]).
+#'
+#' @param dataset_id Dataset `idno` (for example `"DDI-IND-NSO-ASI-2020-21"`),
+#'   numeric portal `id` (for example `206`), or a survey name that matches one
+#'   dataset (for example `"NHTS"`).
+#' @param api_key MoSPI API key for this dataset. If `NULL` (default),
+#'   [mospi_key_get()] finds the key.
 #'
 #' @return A data frame with the columns `name`, `base64`, `size`, and other
 #'   columns. `NULL` if the request is not successful.
@@ -692,36 +776,45 @@ list_files <- function(dataset_id, api_key = NULL) {
   if (is.null(base)) {
     return(NULL)
   }
-  api_key <- .resolve_api_key(api_key)
-  if (is.null(api_key)) {
+  key_cands <- .resolve_api_key_candidates(api_key, idno)
+  if (length(key_cands) == 0L) {
     return(NULL)
   }
   url <- paste0(base, "/datasets/", seg, "/fileslist")
-  tryCatch(
-    {
-      resp <- .request_with_retry(url, api_key)
-      data <- .resp_json(resp)
+  res <- .try_api_keys(
+    key_cands,
+    function(key) {
+      data <- .resp_json(.request_with_retry(url, key))
       files <- if (is.list(data)) data$files else NULL
-      if (length(files) == 0L) {
-        return(data.frame())
-      }
-      .rows_to_df(files)
+      if (length(files) == 0L) data.frame() else .rows_to_df(files)
     },
-    error = function(e) {
-      message("Cannot get the file list for '", idno, "': ", conditionMessage(e))
-      NULL
-    }
+    dataset_id = idno
   )
+  if (!res$ok) {
+    .message_key_failure(paste0("Cannot get the file list for '", idno, "'"), res, idno)
+    return(NULL)
+  }
+  if (is.null(api_key)) {
+    .record_verified_key(idno, res$cand)
+  }
+  if (res$tried > 1L || res$cand$tier %in% c("family", "other")) {
+    message("Using API key from ", res$cand$source, " for '", idno, "'.")
+  }
+  res$value
 }
 
 #' Download a single file from a dataset
 #'
-#' @param dataset_id Dataset `idno` or numeric portal `id`.
+#' Downloads one file from a dataset. Needs the API key for that dataset (see
+#' [mospi_key_url()]).
+#'
+#' @param dataset_id Dataset `idno`, numeric portal `id`, or a survey name that
+#'   matches one dataset (for example `"NHTS"`).
 #' @param file_name File name from the `name` column of [list_files()].
 #' @param folder_path Destination directory. The function makes the directory
 #'   if it does not exist.
-#' @param api_key MoSPI API key. If `NULL` (default), read from `MOSPI_KEY`
-#'   (or `MOSPI_API_KEY`) via [mospi_api_key()].
+#' @param api_key MoSPI API key for this dataset. If `NULL` (default),
+#'   [mospi_key_get()] finds the key.
 #' @param .files_cache A file list from [list_files()]. If `NULL` (default),
 #'   the function gets the file list from the portal. Use this argument when
 #'   you download many files from one dataset. This prevents more API requests.
@@ -770,13 +863,8 @@ download_file <- function(dataset_id, file_name, folder_path, api_key = NULL,
   if (!isTRUE(overwrite) && file.exists(dest) && !dir.exists(dest) && isTRUE(file.size(dest) > 0)) {
     message("SKIP (exists): ", dest)
     if (!isFALSE(manifest)) {
-      ds_label <- if (.is_nonempty_string(dataset_id)) {
-        dataset_id
-      } else if (length(dataset_id) >= 1L && !is.na(dataset_id[[1L]])) {
-        as.character(dataset_id[[1L]])
-      } else {
-        NA_character_
-      }
+      ds_label <- suppressMessages(.normalize_dataset_id_arg(dataset_id))
+      if (is.null(ds_label)) ds_label <- NA_character_
       .update_manifest_for_file(folder_path, ds_label, dest, manifest)
     }
     return(invisible(dest))
@@ -786,8 +874,8 @@ download_file <- function(dataset_id, file_name, folder_path, api_key = NULL,
   if (is.null(idno)) {
     return(invisible(NULL))
   }
-  api_key <- .resolve_api_key(api_key)
-  if (is.null(api_key)) {
+  key_info <- .resolve_api_key_info(api_key, idno)
+  if (is.null(key_info)) {
     return(invisible(NULL))
   }
 
@@ -795,7 +883,7 @@ download_file <- function(dataset_id, file_name, folder_path, api_key = NULL,
 
   files <- .files_cache
   if (is.null(files)) {
-    files <- list_files(idno, api_key)
+    files <- list_files(idno, api_key = api_key)
   }
   if (is.null(files) || !is.data.frame(files) || !all(c("name", "base64") %in% names(files))) {
     message("Cannot get a valid file list.")
@@ -809,9 +897,12 @@ download_file <- function(dataset_id, file_name, folder_path, api_key = NULL,
     return(invisible(NULL))
   }
 
+  if (is.null(api_key)) {
+    key_info <- .working_key(idno, default = key_info)
+  }
   expected <- if ("size" %in% names(files)) files$size[idx[1L]] else NULL
   out <- .download_one_file(
-    idno, file_name, files$base64[idx[1L]], folder_path, api_key,
+    idno, file_name, files$base64[idx[1L]], folder_path, key_info,
     expected_size = expected,
     progress = progress
   )
@@ -823,11 +914,15 @@ download_file <- function(dataset_id, file_name, folder_path, api_key = NULL,
 
 #' Download all files for a dataset
 #'
-#' @param dataset_id Dataset `idno` or numeric portal `id`.
+#' Downloads files for a dataset. Needs the API key for that dataset (see
+#' [mospi_key_url()]).
+#'
+#' @param dataset_id Dataset `idno`, numeric portal `id`, or a survey name that
+#'   matches one dataset (for example `"NHTS"`).
 #' @param folder_path Destination directory. The function makes the directory
 #'   if it does not exist.
-#' @param api_key MoSPI API key. If `NULL` (default), read from `MOSPI_KEY`
-#'   (or `MOSPI_API_KEY`) via [mospi_api_key()].
+#' @param api_key MoSPI API key for this dataset. If `NULL` (default),
+#'   [mospi_key_get()] finds the key.
 #' @param overwrite If `FALSE` (default), the function does not download the
 #'   files that are already in `folder_path`.
 #' @param pattern Optional regular expression to select file names to download
@@ -841,7 +936,8 @@ download_file <- function(dataset_id, file_name, folder_path, api_key = NULL,
 #'   (or `options(mospiR.progress = FALSE)`) to disable.
 #'
 #' @return A character vector of the paths of the saved files, as an
-#'   invisible value.
+#'   invisible value. If some files fail, the `failed` attribute has their
+#'   names.
 #' @export
 #'
 #' @examplesIf nzchar(Sys.getenv("MOSPI_KEY"))
@@ -864,14 +960,14 @@ download_dataset <- function(dataset_id, folder_path, api_key = NULL,
   if (is.null(idno)) {
     return(invisible(character(0)))
   }
-  api_key <- .resolve_api_key(api_key)
-  if (is.null(api_key)) {
+  key_info <- .resolve_api_key_info(api_key, idno)
+  if (is.null(key_info)) {
     return(invisible(character(0)))
   }
 
   dir.create(folder_path, showWarnings = FALSE, recursive = TRUE)
 
-  files <- list_files(idno, api_key)
+  files <- list_files(idno, api_key = api_key)
   if (is.null(files) || !is.data.frame(files)) {
     message("Cannot get the file list.")
     return(invisible(character(0)))
@@ -913,10 +1009,12 @@ download_dataset <- function(dataset_id, folder_path, api_key = NULL,
   }
 
   seen_names <- character(0)
+  failed <- character(0)
   results <- vector("list", nrow(files))
   for (i in seq_len(nrow(files))) {
     safe_name <- .safe_filename(files$name[i])
     if (is.null(safe_name)) {
+      failed <- c(failed, files$name[i])
       next
     }
     low_name <- tolower(safe_name)
@@ -942,18 +1040,37 @@ download_dataset <- function(dataset_id, folder_path, api_key = NULL,
       next
     }
     expected <- if ("size" %in% names(files)) files$size[i] else NULL
+    if (is.null(api_key)) {
+      key_info <- .working_key(idno, default = key_info)
+    }
     pb_lbl <- paste0("[", i, "/", nrow(files), "] ", safe_name)
     out <- .download_one_file(
-      idno, files$name[i], files$base64[i], folder_path, api_key,
+      idno, files$name[i], files$base64[i], folder_path, key_info,
       expected_size = expected,
       progress = progress,
       progress_label = pb_lbl
     )
+    if (is.null(out) && is.null(api_key) && is.null(.get_verified_key(idno))) {
+      # every key was rejected; do not probe again for each file
+      key_info$tier <- "explicit"
+    }
     if (!is.null(out) && !isFALSE(manifest)) {
       .update_manifest_for_file(folder_path, idno, out, manifest)
     }
-    results[[i]] <- out
+    if (is.null(out)) {
+      failed <- c(failed, safe_name)
+    } else {
+      results[[i]] <- out
+    }
   }
 
-  invisible(as.character(unlist(Filter(Negate(is.null), results))))
+  paths <- as.character(unlist(results))
+  if (length(failed) > 0L) {
+    message(
+      length(failed), " of ", length(paths) + length(failed), " files failed: ",
+      paste(failed, collapse = ", "), ". Run the same command again to get them."
+    )
+    attr(paths, "failed") <- failed
+  }
+  invisible(paths)
 }

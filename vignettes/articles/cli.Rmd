@@ -10,34 +10,60 @@ cli_work <- tempfile("mospi-cli-work-")
 dir.create(cli_work, recursive = TRUE)
 suppressMessages(mospiR::install_cli(dir = cli_bin, force = TRUE))
 
+# Snapshot every env var we modify or unset so cleanup restores the session.
+key_vars <- grep("^MOSPI_(API_)?KEY|^MOSPI_.*_KEY$", names(Sys.getenv()), value = TRUE)
+saved_names <- unique(c(
+  "PATH", "R_LIBS", "R_CLI_NUM_COLORS", "NO_COLOR",
+  "MOSPI_DEMO_DIR", "MOSPI_SAMPLE_XML", "MOSPI_SAMPLE_TXT",
+  "MOSPI_KEYS_FILE", "MOSPI_CACHE", "MOSPI_CACHE_DIR", "R_ENVIRON_USER",
+  key_vars
+))
+old_env <- Sys.getenv(saved_names, unset = NA_character_)
+
+# the output must not show the keys of the person who builds this page
+key_110 <- Sys.getenv("MOSPI_KEY_110")
+if (!nzchar(key_110)) key_110 <- Sys.getenv("MOSPI_KEY")
+has_key <- nzchar(key_110)
+
+if (length(key_vars)) Sys.unsetenv(key_vars)
 Sys.setenv(
   PATH = paste(cli_bin, Sys.getenv("PATH"), sep = .Platform$path.sep),
+  # run the version of mospiR that this page documents
+  R_LIBS = paste(c(dirname(system.file(package = "mospiR")), .libPaths()), collapse = .Platform$path.sep),
+  # disable ANSI escape codes so Pandoc/pkgdown renders clean text
+  R_CLI_NUM_COLORS = "1",
+  NO_COLOR = "1",
   MOSPI_DEMO_DIR = cli_work,
   MOSPI_SAMPLE_XML = system.file("extdata", "sample-ddi.xml", package = "mospiR"),
-  MOSPI_SAMPLE_TXT = system.file("extdata", "sample-microdata.txt", package = "mospiR")
+  MOSPI_SAMPLE_TXT = system.file("extdata", "sample-microdata.txt", package = "mospiR"),
+  MOSPI_KEYS_FILE = file.path(cli_bin, "keys.json"),
+  MOSPI_CACHE = "false",
+  MOSPI_CACHE_DIR = file.path(cli_work, "cache"),
+  R_ENVIRON_USER = nullfile()
 )
 ```
 
-You can run every `mospiR` microdata and eSankhyiki workflow directly from bash
-or zsh without opening R or RStudio.
+The `mospi` command runs the microdata and eSankhyiki workflows from bash or zsh.
+On Windows, `install_cli()` creates a `mospi.cmd` wrapper.
 
 ## 1. Install the `mospi` command
 
-After installing `mospiR` in R, run `install_cli()` once to place `mospi` onto
-your `PATH`:
+Run `install_cli()` once in R:
 
 ```r
 mospiR::install_cli()
 ```
 
-Verify the installation and inspect available optional backends (`xml2`,
-`nanoparquet`, `duckdb`, `unar`, etc.):
+If your shell cannot find `mospi`, add `~/.local/bin` to `PATH`.
+
+Check the installation and the optional packages:
 
 ```{bash version-sitrep}
 mospi --version
 mospi sitrep
 ```
-Install zsh/bash completion:
+
+Enable tab completion for the current shell (add the line to `~/.zshrc` or `~/.bashrc` to keep it across sessions):
 
 ```bash
 eval "$(mospi completion zsh)"   # zsh
@@ -46,30 +72,26 @@ eval "$(mospi completion bash)"  # bash
 
 ## 2. Search across both MoSPI portals
 
-`mospi search` queries both `microdata.gov.in` and `esankhyiki.mospi.gov.in` in
-one command (no API key needed), recognizes survey acronyms such as `NHTS`,
-`HCES`, `AIDIS`, `EUS`, and `TUS`, and always prints the full, untruncated
-dataset ID:
+`mospi search` searches both portals without an API key.
+It recognizes survey acronyms such as `NHTS`, `HCES`, `AIDIS`, `EUS`, and `TUS`, and always prints the full dataset ID:
 
-![Terminal output of mospi search NHTS and mospi search AIDIS](figures/cli-search-nhts.png)
+![Terminal output of mospi search for NHTS, HCES 2023, and AIDIS](figures/cli-search-nhts.png)
 
 ```{bash search-both}
 mospi search NHTS
 mospi search AIDIS
 ```
 
-Filter the unit-level microdata catalog or inspect a study's metadata before
-downloading anything:
+Filter the unit-level microdata catalog or inspect a study's metadata before you download files:
 
 ```{bash microdata-catalog}
-mospi datasets --query "Household Consumer Expenditure" | head -n 8
+mospi datasets --query HCES | head -n 8
 mospi info DDI-IND-CSO-PLFS-2020-21
 ```
 
 ## 3. Query eSankhyiki statistics to CSV, Parquet, or DuckDB
 
-Follow the four-step eSankhyiki workflow straight from the terminal (no API key
-needed):
+Find a dataset, its indicators, and its filter codes (no API key needed):
 
 ```{bash esankhyiki-discover}
 mospi stats datasets --query inflation
@@ -77,24 +99,35 @@ mospi stats indicators CPI
 mospi stats filters CPI base_year=2012 level=Group
 ```
 
-Export query results directly to a Parquet or a DuckDB database table (use
-`--append` to stack additional years into the same DuckDB table):
+Install `nanoparquet` (or `arrow`) for Parquet output, and `duckdb` with `DBI` for DuckDB output.
+The examples below write a 20-row sample (`--limit 20`) to a folder stored in `MOSPI_DEMO_DIR` (use `.` on your machine).
+Pass `--all-pages` to fetch all rows for the year, and use `--append` to add more years to the same DuckDB table:
 
 ```{bash esankhyiki-export}
 mospi stats data CPI base_year=2012 series=Current year=2025 state_code=99 \
-  limit=20 --out "$MOSPI_DEMO_DIR/cpi_2025.parquet"
+  --limit 20 --out "$MOSPI_DEMO_DIR/cpi_2025.parquet"
 
 mospi stats data CPI base_year=2012 series=Current year=2025 state_code=99 \
-  limit=20 --out "$MOSPI_DEMO_DIR/mospi.duckdb" --table cpi_2025
+  --limit 20 --out "$MOSPI_DEMO_DIR/mospi.duckdb" --table cpi_2025
 
-ls -lh "$MOSPI_DEMO_DIR/cpi_2025.parquet" "$MOSPI_DEMO_DIR/mospi.duckdb"
+(cd "$MOSPI_DEMO_DIR" && du -h cpi_2025.parquet mospi.duckdb)
 ```
 
 ## 4. Inspect DDI codebooks, stream microdata, and verify checksums
 
-The examples below run live on the sample DDI XML and fixed-width microdata
-file bundled with `mospiR`. The exact same commands accept a portal dataset ID
-(such as `--ddi DDI-IND-CSO-PLFS-2020-21` or `--ddi 206`).
+The `ddi`, `vars`, and `read` commands require `xml2`.
+Streaming to Parquet (`--stream --out *.parquet`) requires `duckdb` and `DBI`.
+
+These examples use the sample DDI XML and fixed-width file in the package.
+To run them on your computer, set these paths first:
+
+```bash
+export MOSPI_DEMO_DIR="$(mktemp -d)"
+export MOSPI_SAMPLE_XML="$(Rscript -e 'cat(system.file("extdata", "sample-ddi.xml", package = "mospiR"))')"
+export MOSPI_SAMPLE_TXT="$(Rscript -e 'cat(system.file("extdata", "sample-microdata.txt", package = "mospiR"))')"
+```
+
+You can also pass a portal dataset ID (such as `--ddi DDI-IND-CSO-PLFS-2020-21` or `--ddi 206`).
 
 ```{bash ddi-and-vars}
 # Summarize files and variable counts in a DDI codebook
@@ -104,9 +137,8 @@ mospi ddi "$MOSPI_SAMPLE_XML"
 mospi vars "$MOSPI_SAMPLE_XML" maharashtra --in-values --format json
 ```
 
-Parse fixed-width microdata, scale implied decimals, apply DDI variable and
-value labels, and stream chunks directly to DuckDB or Parquet without holding
-the full survey in R memory (`--stream`):
+Parse fixed-width microdata, scale implied decimals, and apply DDI variable and value labels.
+With `--stream`, `mospi read` writes chunks to DuckDB or Parquet without holding the full survey in R memory:
 
 ```{bash read-stream}
 # Read to labelled CSV on stdout
@@ -131,37 +163,89 @@ mospi manifest write "$MOSPI_DEMO_DIR" --dataset DEMO-1
 mospi manifest verify "$MOSPI_DEMO_DIR"
 ```
 
-## 5. List, download, and extract portal files (requires `MOSPI_KEY`)
+## 5. Get and save an API key
 
-Once `MOSPI_KEY` is set in `~/.Renviron` or your shell environment, you can
-download directly by dataset ID (without even passing a destination folder — it
-defaults to `./<dataset_id>`) or pass a survey acronym/prefix. If a query
-matches a single survey (like `mospi download NHTS`), it downloads directly; if
-multiple rounds match (like `mospi download HCES` or an incomplete ID prefix),
-the CLI lists the matching full IDs to pick from:
+File lists and downloads need an API key, and MoSPI gives a different key for each dataset.
+The examples below use HCES 2023-24 (`mospi datasets --query "HCES 2023"` returns portal ID `237`).
+Get the address of the key page, sign in there, accept the terms, and copy the key:
 
-![Terminal output of mospi sitrep and smart mospi download disambiguation](figures/cli-sitrep-download.png)
+```{bash key-url}
+mospi key url 237
+```
+
+Save the key. The command asks for it, so the key does not go into the shell history:
 
 ```bash
-# List available files for a dataset
-mospi files DDI-IND-NSO-ASI-2020-21
-
-# Download by exact ID (saves into ./DDI-IND-NSSO-66-SCHEDULE-1.0T1/)
-mospi download DDI-IND-NSSO-66-SCHEDULE-1.0T1
-
-# Download by unique acronym (resolves DDI-IND-NSO-DTES-2025-26 automatically)
-mospi download NHTS
-
-# Or inspect all matching rounds when a survey has multiple editions
-mospi download HCES
-
-# Download only matching files into a custom folder with MD5 manifest
-mospi download DDI-IND-NSO-ASI-2020-21 data/asi --pattern 'Csv\.zip$' --manifest
-
-# Verify integrity and extract safely (falls back to unar for RAR4 archives)
-mospi manifest verify data/asi
-mospi extract data/asi/ASI_DATA_2020_21_CSV.zip
+mospi key set 237
 ```
+
+In a script, send the key through a pipe:
+
+```{bash key-set}
+echo "example-key-123456" | mospi key set 237 --stdin
+mospi key list
+mospi key remove 237
+```
+
+R and the CLI use the same key store. You can also set a variable such as `MOSPI_KEY_237` in `~/.Renviron`, `~/.zshrc`, or `~/.bashrc`.
+[Getting started](mospiR.html) compares these methods and gives solutions for key problems.
+
+If there is no key, or the portal does not accept it, the command shows the cause and the key page, and exits with status 1:
+
+```{bash key-missing}
+mospi files 237 || echo "exit status: $?"
+```
+
+## 6. Example: get the documents of an NSS round
+
+This example uses the consumer expenditure survey of the NSS 62nd round (2005-06), portal ID 110.
+
+Find the ID of the survey, and look for a variable in its codebook. A key is not necessary:
+
+```{bash example-find}
+mospi datasets --query "July 2005 - June 2006"
+mospi vars 110 region
+```
+
+```{r example-key, include=FALSE}
+if (has_key) Sys.setenv(MOSPI_KEY_110 = key_110)
+```
+
+List the files. This and the next step need the key of dataset 110:
+
+```{bash example-files, eval=has_key}
+mospi files 110
+```
+
+Download only the files that you need. `--pattern` is a regular expression, and `--manifest` records the checksums:
+
+```{bash example-download, eval=has_key}
+cd "$MOSPI_DEMO_DIR"
+mospi download 110 nss62 --pattern 'REGIONS_AND|State_Codes' --manifest
+mospi manifest verify nss62
+```
+
+The list of regions in this download shows which districts are in each NSS region. For maps of the recent regions, see [Map household expenditure by NSS region](nss-regions.html).
+
+## 7. Download by name, and extract archives
+
+A survey name works in place of the ID. If it matches one survey, the download starts. If it matches more than one round, the CLI lists the IDs:
+
+![Terminal output of mospi sitrep, a list of HCES rounds, and an HCES 2023-24 download](figures/cli-sitrep-download.png)
+
+```bash
+mospi download NHTS            # one match: saves into ./DDI-IND-NSO-DTES-2025-26/
+mospi download "HCES 202"      # more than one round: shows the list
+
+# extract an archive you downloaded (uses unar for RAR4)
+mospi extract data/asi/ASI_DATA_2019_20_CSV.zip
+```
+
+A download that stops keeps its complete files. Run the same command again to get the others.
+
+If the portal rejects a key, the CLI tries the next key that can be for the same dataset. `MOSPI_KEY_FALLBACK=false` turns this off.
+
+`open_microdata()`, which makes Parquet tables from a full survey, is available only in R.
 
 ## Command reference
 
@@ -170,17 +254,24 @@ mospi extract data/asi/ASI_DATA_2020_21_CSV.zip
 | `mospi search <query>` | No | Search both Microdata and eSankhyiki portals |
 | `mospi datasets [--query TEXT]` | No | List or filter Microdata catalog |
 | `mospi info <dataset_id>` | No | Show public study metadata |
-| `mospi files <dataset_id>` | Yes | List downloadable files for a study |
-| `mospi download <id_or_query> [dir]` | Yes | Download files into `dir` (default `./<id>`); suggests matches for acronyms/prefixes |
+| `mospi files <dataset_id>` | Yes (per dataset) | List downloadable files for a study |
+| `mospi download <id_or_query> [dir]` | Yes (per dataset) | Download files into `dir` (default `./<id>`); suggests matches for acronyms/prefixes |
+| `mospi key <url\|set\|list\|remove> [id]` | No | Show dataset key URL and manage saved per-dataset API keys |
 | `mospi extract <archive>` | No | Safe archive extraction with symlink/traversal checks and `unar` fallback |
 | `mospi manifest <write\|verify> <dir>` | No | Write or verify MD5 checksum manifests |
-| `mospi ddi <id_or_xml>` | No | Summarize or save a DDI-Codebook XML |
+| `mospi ddi <id_or_xml>` (alias: `mospi codebook`) | No | Summarize or save a DDI-Codebook XML |
 | `mospi vars <id_or_xml> <pattern>` | No | Search DDI variables and category labels (`--in-values`, `--regex`) |
 | `mospi read <txt> --ddi <id_or_xml>` | No | Parse fixed-width microdata (`--label`, `--apply-decimals`, `--stream`) |
 | `mospi stats datasets\|indicators\|filters\|data` | No | Query eSankhyiki aggregate statistics (`--all-pages`, `--out`, `--append`) |
 | `mospi sitrep [--check-network]` | No | Show environment, backend, cache, and portal status |
 | `mospi completion <bash\|zsh>` | No | Output shell tab-completion script |
 
+Common flags: `--format` (`table`, `csv`, `tsv`, `json`), `--out`, `--table`, `--append`, `--limit`, `--no-color`, and `--no-progress`.
+
 ```{r cleanup, include=FALSE}
+to_unset <- names(old_env)[is.na(old_env)]
+to_set <- old_env[!is.na(old_env)]
+if (length(to_unset)) Sys.unsetenv(to_unset)
+if (length(to_set)) do.call(Sys.setenv, as.list(to_set))
 unlink(c(cli_bin, cli_work), recursive = TRUE)
 ```

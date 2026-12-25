@@ -15,7 +15,7 @@ esankhyiki_data(
   coerce_numeric = TRUE,
   output = NULL,
   table = NULL,
-  overwrite = TRUE,
+  overwrite = !isTRUE(append),
   append = FALSE
 )
 }
@@ -46,15 +46,16 @@ columns (excluding code/ID columns and leading-zero codes) to numeric.}
 \item{table}{Optional table name when \code{output} is a DuckDB database.
 Defaults to the lowercase dataset code (for example \code{"cpi"}).}
 
-\item{overwrite}{If \code{TRUE} (default), replace an existing \code{output} file or
+\item{overwrite}{If \code{TRUE} (default, unless \code{append = TRUE}), replace an existing \code{output} file or
 DuckDB table.}
 
-\item{append}{If \code{TRUE}, append rows to an existing DuckDB table (requires
-\code{overwrite = FALSE}). Default is \code{FALSE}.}
+\item{append}{If \code{TRUE}, append rows to an existing DuckDB table.
+Default is \code{FALSE}.}
 }
 \value{
 A data frame of statistical observations with pagination metadata
 in \code{attr(x, "meta_data")}, or \code{NULL} if the request is not successful.
+If a later page fails, \code{attr(x, "incomplete")} is \code{TRUE}.
 }
 \description{
 Queries official aggregate statistics from MoSPI's eSankhyiki portal via the

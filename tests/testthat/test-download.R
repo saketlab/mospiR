@@ -20,7 +20,7 @@ test_that(".download_one_file renames a complete download into place", {
   dir <- withr::local_tempdir()
   local_mocked_bindings(.request_with_retry = full_download(as.raw(1:10)))
   expect_message(
-    out <- .download_one_file("ID", "a.zip", "b64", dir, "key", expected_size = "10 B"),
+    out <- .download_one_file("ID", "a.zip", "b64", dir, test_key, expected_size = "10 B"),
     "Downloaded"
   )
   expect_equal(out, file.path(dir, "a.zip"))
@@ -34,19 +34,24 @@ test_that(".download_one_file keeps a partial file after a connection failure", 
     writeBin(as.raw(1:5), path) # partial body, then the connection drops
     stop(httr2_error("connection reset", "httr2_failure"))
   })
-  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, "key"), "connection reset")
+  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, test_key), "connection reset")
   expect_null(out)
   expect_equal(dir_contents(dir), "a.zip.part")
   expect_equal(file.size(file.path(dir, "a.zip.part")), 5)
 })
 
-test_that(".download_one_file removes the error body of an HTTP error", {
+test_that(".download_one_file shows the portal message of an HTTP error and removes the error body", {
   dir <- withr::local_tempdir()
-  local_mocked_bindings(.request_with_retry = function(..., path) {
-    writeLines('{"error": "forbidden"}', path)
-    stop(httr2_error("HTTP 403 Forbidden", c("httr2_http_403", "httr2_http")))
+  local_mocked_bindings(req_perform = function(req, path = NULL, ...) {
+    writeLines('{"message": "Invalid API Key and Study ID"}', path)
+    resp <- httr2::response(400L)
+    resp$body <- structure(path, class = "httr2_path") # as req_perform(path = ) does
+    stop(errorCondition("HTTP 400", class = c("httr2_http_400", "httr2_http"), resp = resp))
   })
-  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, "key"), "403")
+  expect_message(
+    out <- .download_one_file("ID", "a.zip", "b64", dir, test_key),
+    "Portal message: Invalid API Key and Study ID"
+  )
   expect_null(out)
   expect_length(dir_contents(dir), 0)
 })
@@ -62,7 +67,7 @@ test_that(".download_one_file resumes a partial file when the server sends 206",
     .request_with_retry = function(...) stop("must not download the full file")
   )
   expect_message(
-    expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, "key"), "Resumed"),
+    expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, test_key), "Resumed"),
     "Downloaded"
   )
   expect_equal(readBin(out, "raw", 20), as.raw(1:10))
@@ -76,7 +81,7 @@ test_that(".download_one_file uses the full file when the server ignores Range",
     req_perform = range_response(200, as.raw(1:10), NULL),
     .request_with_retry = function(...) stop("must not download the full file again")
   )
-  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, "key"), "Downloaded")
+  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, test_key), "Downloaded")
   expect_equal(readBin(out, "raw", 20), as.raw(1:10))
   expect_equal(dir_contents(dir), "a.zip")
 })
@@ -93,7 +98,7 @@ test_that(".download_one_file starts again when the server does not resume", {
     }
   )
   expect_message(
-    expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, "key"), "starts again"),
+    expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, test_key), "starts again"),
     "Downloaded"
   )
   expect_equal(readBin(out, "raw", 20), as.raw(1:10))
@@ -107,7 +112,7 @@ test_that(".download_one_file starts again when the resumed size does not match"
     req_perform = range_response(206, as.raw(6:10), "bytes 5-9/12"),
     .request_with_retry = full_download(as.raw(1:12))
   )
-  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, "key"), "starts again")
+  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, test_key), "starts again")
   expect_equal(file.size(out), 12)
 })
 
@@ -115,7 +120,7 @@ test_that(".download_one_file rejects an empty body and keeps an earlier file", 
   dir <- withr::local_tempdir()
   writeLines("old", file.path(dir, "a.zip"))
   local_mocked_bindings(.request_with_retry = function(..., path) file.create(path))
-  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, "key"), "empty")
+  expect_message(out <- .download_one_file("ID", "a.zip", "b64", dir, test_key), "empty")
   expect_null(out)
   expect_equal(readLines(file.path(dir, "a.zip")), "old")
   expect_equal(dir_contents(dir), "a.zip")
@@ -124,7 +129,7 @@ test_that(".download_one_file rejects an empty body and keeps an earlier file", 
 test_that(".download_one_file warns when the size is too small", {
   dir <- withr::local_tempdir()
   local_mocked_bindings(.request_with_retry = full_download(as.raw(1:10)))
-  expect_message(.download_one_file("ID", "a.zip", "b64", dir, "key", expected_size = "1 KB"), "not correct")
+  expect_message(.download_one_file("ID", "a.zip", "b64", dir, test_key, expected_size = "1 KB"), "not correct")
 })
 
 test_that(".download_one_file rejects an HTML error page served for a non-HTML file", {
@@ -132,7 +137,7 @@ test_that(".download_one_file rejects an HTML error page served for a non-HTML f
   local_mocked_bindings(
     .request_with_retry = full_download(charToRaw("<!DOCTYPE html><html><body>Error</body></html>"))
   )
-  expect_message(out <- .download_one_file("ID", "data.zip", "b64", dir, "key"), "HTML page")
+  expect_message(out <- .download_one_file("ID", "data.zip", "b64", dir, test_key), "HTML page")
   expect_null(out)
   expect_length(dir_contents(dir), 0)
 })
@@ -140,7 +145,7 @@ test_that(".download_one_file rejects an HTML error page served for a non-HTML f
 test_that(".download_one_file sanitizes path traversal filenames into folder_path", {
   dir <- withr::local_tempdir()
   local_mocked_bindings(.request_with_retry = full_download(as.raw(1:8)))
-  out <- suppressMessages(.download_one_file("ID", "../../evil.zip", "b64", dir, "key"))
+  out <- suppressMessages(.download_one_file("ID", "../../evil.zip", "b64", dir, test_key))
   expect_equal(out, file.path(dir, "evil.zip"))
   expect_equal(dir_contents(dir), "evil.zip")
 })
@@ -198,4 +203,43 @@ test_that("download progress helpers format bytes, honor options, and handle bra
   expect_true(pb$xfer(c(0, 500), c(0, 0)))
   expect_true(pb$xfer(c(1000, 1000), c(0, 0)))
   pb$close()
+})
+
+test_that("download_dataset falls back after an HTTP 400 key rejection, then reuses the key", {
+  isolate_keys()
+  withr::local_envvar(MOSPI_KEY = "bad-key", MOSPI_API_KEY = "good-key")
+  dir <- withr::local_tempdir()
+  tried <- character(0)
+  local_mocked_bindings(.request_with_retry = function(url, api_key = NULL, path = NULL, ...) {
+    if (is.null(path)) {
+      return(httr2::response(200L, body = charToRaw(two_files_json)))
+    }
+    tried <<- c(tried, api_key)
+    if (identical(api_key, "good-key")) {
+      writeBin(as.raw(1:5), path)
+      return(httr2::response(200L))
+    }
+    reject_key(400L, '{"message":"Invalid API Key and Study ID"}')
+  })
+  out <- suppressMessages(download_dataset("DDI-IND-X", dir))
+  expect_equal(basename(out), c("a.csv", "b.csv"))
+  expect_equal(tried, c("bad-key", "good-key", "good-key"))
+  expect_equal(sort(dir_contents(dir)), c("a.csv", "b.csv"))
+})
+
+test_that("download_dataset finishes when the saved key is removed during the run", {
+  isolate_keys()
+  withr::local_envvar(MOSPI_KEY = "only-key", MOSPI_API_KEY = "")
+  dir <- withr::local_tempdir()
+  local_mocked_bindings(.request_with_retry = function(url, api_key = NULL, path = NULL, ...) {
+    if (is.null(path)) {
+      return(httr2::response(200L, body = charToRaw(two_files_json)))
+    }
+    expect_equal(api_key, "only-key")
+    Sys.unsetenv("MOSPI_KEY")
+    writeBin(as.raw(1:5), path)
+    httr2::response(200L)
+  })
+  out <- suppressMessages(download_dataset("DDI-IND-X", dir))
+  expect_equal(basename(out), c("a.csv", "b.csv"))
 })

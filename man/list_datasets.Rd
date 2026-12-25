@@ -4,21 +4,21 @@
 \alias{list_datasets}
 \title{List datasets from the MoSPI Microdata Portal}
 \usage{
-list_datasets(api_key = NULL, page = NULL, query = NULL, refresh = FALSE)
+list_datasets(query = NULL, page = NULL, refresh = FALSE, api_key = NULL)
 }
 \arguments{
-\item{api_key}{Optional MoSPI API key. Kept for backward compatibility and
-used only if the public catalog endpoint is not available.}
-
-\item{page}{Page number to get. If \code{NULL} (default), the function gets the
-full catalog.}
-
 \item{query}{Text to find in dataset titles, \code{idno} codes, and collection
 names. Upper case and lower case letters are equal. The comparison occurs
 on your computer.}
 
+\item{page}{Page number to get. If \code{NULL} (default), the function gets the
+full catalog.}
+
 \item{refresh}{If \code{TRUE}, fetch the catalog from the portal again instead
 of using the session cache. Default is \code{FALSE}.}
+
+\item{api_key}{Optional MoSPI API key. Kept for backward compatibility and
+used only if the public catalog endpoint is not available.}
 }
 \value{
 A data frame with columns \code{id}, \code{idno}, \code{title}, and other catalog
@@ -36,7 +36,7 @@ Set \code{refresh = TRUE} to fetch the catalog again.
 datasets <- list_datasets()
 head(datasets[, c("idno", "title")])
 
-plfs <- list_datasets(query = "PLFS")
+plfs <- list_datasets("PLFS")
 head(plfs[, c("idno", "title")])
 \dontshow{\}) # examplesIf}
 }

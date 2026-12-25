@@ -23,7 +23,7 @@
 }
 
 .preflight_export <- function(path, format = NULL, table = "mospi_data",
-                              overwrite = TRUE, append = FALSE) {
+                              overwrite = !isTRUE(append), append = FALSE) {
   if (!.is_nonempty_string(path)) {
     message("path must be a single non-empty character string.")
     return(NULL)
@@ -206,7 +206,7 @@
 }
 
 .write_duckdb_table <- function(df, path, table = "mospi_data",
-                                overwrite = TRUE, append = FALSE,
+                                overwrite = !isTRUE(append), append = FALSE,
                                 source_data = df) {
   if (ncol(df) == 0L) {
     message("Cannot write DuckDB table '", table, "': data frame has no columns.")
@@ -253,10 +253,10 @@
 #' @param format Optional output format: `"csv"`, `"tsv"`, `"json"`,
 #'   `"parquet"`, or `"duckdb"`. If `NULL` (default), inferred from `path`.
 #' @param table Table name when `format = "duckdb"`. Default is `"mospi_data"`.
-#' @param overwrite If `TRUE` (default), replace an existing file (or existing
+#' @param overwrite If `TRUE` (default, unless `append = TRUE`), replace an existing file (or existing
 #'   DuckDB table).
-#' @param append If `TRUE`, append rows to an existing DuckDB table (requires
-#'   `overwrite = FALSE` and `format = "duckdb"`). Default is `FALSE`.
+#' @param append If `TRUE`, append rows to an existing DuckDB table
+#'   (only for `format = "duckdb"`). Default is `FALSE`.
 #'
 #' @return The output file path invisibly, or `NULL` if export fails.
 #' @export
@@ -267,7 +267,7 @@
 #' file.exists(out)
 #' unlink(out)
 export_data <- function(data, path, format = NULL, table = "mospi_data",
-                        overwrite = TRUE, append = FALSE) {
+                        overwrite = !isTRUE(append), append = FALSE) {
   if (!is.data.frame(data)) {
     message("data must be a data frame.")
     return(invisible(NULL))

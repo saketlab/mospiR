@@ -62,7 +62,7 @@ test_that("list_datasets falls back to /listdatasets when catalog/search fails a
     }
   )
 
-  df <- list_datasets("my-key")
+  df <- list_datasets(api_key = "my-key")
   expect_equal(df$idno, "DDI-5")
 })
 

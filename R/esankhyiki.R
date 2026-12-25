@@ -61,6 +61,27 @@ MCP_URL <- "https://mcp.mospi.gov.in/mcp"
   candidates[[length(candidates)]]
 }
 
+.unwrap_esankhyiki_dataset <- function(x) {
+  if (inherits(x, "mospi_esankhyiki_indicators")) {
+    attr(x, "dataset")
+  } else if (inherits(x, "mospi_esankhyiki_filters") || (is.data.frame(x) && "dataset" %in% names(x))) {
+    x$dataset
+  } else {
+    x
+  }
+}
+
+.mcp_query_error <- function(res, dataset = NULL) {
+  hint <- .as_scalar_text(res$hint)
+  valid <- unlist(res$valid_datasets, use.names = FALSE)
+  paste0(
+    "MoSPI eSankhyiki", if (!is.null(dataset)) paste0(" (", dataset, ")"), ": ",
+    sub("[.]?$", ".", trimws(res$error)),
+    if (!is.na(hint)) paste0(" ", hint),
+    if (length(valid) > 0L) paste0(" Valid datasets: ", paste(valid, collapse = ", "), ".")
+  )
+}
+
 .mcp_tool_call <- function(tool_name, arguments = list()) {
   url <- .mcp_url()
   if (is.null(url)) {
@@ -131,6 +152,11 @@ MCP_URL <- "https://mcp.mospi.gov.in/mcp"
         }
       )
       if (!is.list(parsed)) {
+        return(NULL)
+      }
+      # the portal reports bad queries inside a successful response
+      if (.is_nonempty_string(parsed$error)) {
+        message(.mcp_query_error(parsed, arguments$dataset))
         return(NULL)
       }
       parsed
@@ -308,6 +334,7 @@ esankhyiki_datasets <- function(query = NULL, refresh = FALSE) {
 #' esankhyiki_indicators("PLFS")
 #' esankhyiki_indicators("HCES")
 esankhyiki_indicators <- function(dataset, ..., refresh = FALSE) {
+  dataset <- .unwrap_esankhyiki_dataset(dataset)
   if (!.is_nonempty_string(dataset)) {
     message("dataset must be a single non-empty character string.")
     return(NULL)
@@ -472,6 +499,7 @@ print.mospi_esankhyiki_indicators <- function(x, ...) {
 #' f
 #' head(f$filters$state)
 esankhyiki_filters <- function(dataset, ..., refresh = FALSE) {
+  dataset <- .unwrap_esankhyiki_dataset(dataset)
   if (!.is_nonempty_string(dataset)) {
     message("dataset must be a single non-empty character string.")
     return(NULL)
@@ -622,13 +650,14 @@ print.mospi_esankhyiki_filters <- function(x, ...) {
 #'   `.parquet`, or `.duckdb`) written via [export_data()].
 #' @param table Optional table name when `output` is a DuckDB database.
 #'   Defaults to the lowercase dataset code (for example `"cpi"`).
-#' @param overwrite If `TRUE` (default), replace an existing `output` file or
+#' @param overwrite If `TRUE` (default, unless `append = TRUE`), replace an existing `output` file or
 #'   DuckDB table.
-#' @param append If `TRUE`, append rows to an existing DuckDB table (requires
-#'   `overwrite = FALSE`). Default is `FALSE`.
+#' @param append If `TRUE`, append rows to an existing DuckDB table.
+#'   Default is `FALSE`.
 #'
 #' @return A data frame of statistical observations with pagination metadata
 #'   in `attr(x, "meta_data")`, or `NULL` if the request is not successful.
+#'   If a later page fails, `attr(x, "incomplete")` is `TRUE`.
 #' @export
 #'
 #' @examplesIf nzchar(Sys.getenv("MOSPI_KEY"))
@@ -644,8 +673,9 @@ print.mospi_esankhyiki_filters <- function(x, ...) {
 esankhyiki_data <- function(dataset, filters = list(), ...,
                             all_pages = FALSE, limit = 100L, page = 1L,
                             max_pages = 50L, coerce_numeric = TRUE,
-                            output = NULL, table = NULL, overwrite = TRUE,
+                            output = NULL, table = NULL, overwrite = !isTRUE(append),
                             append = FALSE) {
+  dataset <- .unwrap_esankhyiki_dataset(dataset)
   if (!.is_nonempty_string(dataset)) {
     message("dataset must be a single non-empty character string.")
     return(NULL)
@@ -699,6 +729,7 @@ esankhyiki_data <- function(dataset, filters = list(), ...,
 
   rows <- first$data
   meta <- first$meta_data
+  incomplete <- FALSE
 
   if (!is.list(rows) || length(rows) == 0L) {
     hint <- .as_scalar_text(first$troubleshooting)
@@ -735,7 +766,10 @@ esankhyiki_data <- function(dataset, filters = list(), ...,
         page_filters$page <- p
         nxt <- .mcp_tool_call("get_data", list(dataset = ds_code, filters = page_filters))
         if (!is.list(nxt) || !is.list(nxt$data) || length(nxt$data) == 0L) {
-          message("Stopped pagination at page ", p, " of ", end_page, ".")
+          message(
+            "Cannot get page ", p, " of ", end_page, ". The result is incomplete: it stops at page ", p - 1L, "."
+          )
+          incomplete <- TRUE
           break
         }
         page_chunks[[p - start_page + 1L]] <- nxt$data
@@ -757,6 +791,9 @@ esankhyiki_data <- function(dataset, filters = list(), ...,
     df <- .coerce_numeric_cols(df)
   }
   attr(df, "meta_data") <- meta
+  if (incomplete) {
+    attr(df, "incomplete") <- TRUE
+  }
   if (!is.null(output)) {
     written <- export_data(
       df,

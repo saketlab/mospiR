@@ -52,6 +52,8 @@ navbar:
         href: articles/esankhyiki.html
       - text: "Reproduce a published HCES estimate"
         href: articles/hces-mpce.html
+      - text: "Map household expenditure by NSS region"
+        href: articles/nss-regions.html
     github:
       icon: fab fa-github fa-lg
       href: https://github.com/saketlab/mospiR
@@ -73,17 +75,19 @@ reference:
   - verify_manifest
 - title: "Codebooks, microdata, and export"
   contents:
-  - get_ddi
+  - get_codebook
   - read_ddi
   - read_layout_excel
   - find_variables
   - view_ddi
+  - open_microdata
   - read_microdata
   - apply_labels
   - export_data
 - title: "Indian survey helpers"
   contents:
   - compute_multiplier
+  - weighted_summary
   - build_hhid
   - mospi_states
   - standardize_states
@@ -95,7 +99,11 @@ reference:
   - esankhyiki_data
 - title: "Setup, CLI, cache, and diagnostics"
   contents:
-  - mospi_api_key
+  - mospi_key_get
+  - mospi_key_set
+  - mospi_key_remove
+  - mospi_key_list
+  - mospi_key_url
   - install_cli
   - mospi_cli_path
   - mospi_sitrep
@@ -105,7 +113,7 @@ reference:
 
 authors:
   Saket Choudhary:
-    href: https://github.com/saketkc
+    href: https://github.com/saketlab
 
 footer:
   structure:

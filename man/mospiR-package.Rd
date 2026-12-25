@@ -30,6 +30,14 @@ The following R options configure HTTP behavior and limits:
 this many seconds (default \code{60L}).
 \item \code{mospiR.max_ddi_bytes}: Maximum local DDI XML file size in bytes (default
 \code{100 * 1024^2}).
+\item \code{mospiR.keys}: Named character vector or named list mapping dataset
+\code{idno} codes, numeric portal IDs, or survey shorthand names to API keys.
+\item \code{mospiR.key_fallback}: If \code{TRUE} (default), \code{list_files()},
+\code{download_file()}, and \code{download_dataset()} try the next key for the
+dataset when the portal rejects the first key. \code{MOSPI_KEY_FALLBACK=false} also
+turns this off.
+\item \code{mospiR.max_key_attempts}: Maximum distinct keys to try per request when
+\code{mospiR.key_fallback} is \code{TRUE} (default \code{10L}).
 \item \code{mospiR.cache}: Set \code{TRUE} to enable persistent disk caching under
 \code{\link[=mospi_cache_dir]{mospi_cache_dir()}} (default \code{FALSE}; also enabled when \code{MOSPI_CACHE_DIR}
 is set).

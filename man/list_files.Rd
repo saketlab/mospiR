@@ -7,18 +7,20 @@
 list_files(dataset_id, api_key = NULL)
 }
 \arguments{
-\item{dataset_id}{Dataset \code{idno} (for example \code{"DDI-IND-NSO-ASI-2020-21"})
-or numeric portal \code{id} (for example \code{206}).}
+\item{dataset_id}{Dataset \code{idno} (for example \code{"DDI-IND-NSO-ASI-2020-21"}),
+numeric portal \code{id} (for example \code{206}), or a survey name that matches one
+dataset (for example \code{"NHTS"}).}
 
-\item{api_key}{MoSPI API key. If \code{NULL} (default), read from \code{MOSPI_KEY}
-(or \code{MOSPI_API_KEY}) via \code{\link[=mospi_api_key]{mospi_api_key()}}.}
+\item{api_key}{MoSPI API key for this dataset. If \code{NULL} (default),
+\code{\link[=mospi_key_get]{mospi_key_get()}} finds the key.}
 }
 \value{
 A data frame with the columns \code{name}, \code{base64}, \code{size}, and other
 columns. \code{NULL} if the request is not successful.
 }
 \description{
-List files available for a dataset
+Lists downloadable files for a dataset. Needs the API key for that dataset
+(see \code{\link[=mospi_key_url]{mospi_key_url()}}).
 }
 \examples{
 \dontshow{if (nzchar(Sys.getenv("MOSPI_KEY"))) withAutoprint(\{ # examplesIf}

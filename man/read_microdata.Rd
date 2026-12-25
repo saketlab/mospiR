@@ -17,7 +17,7 @@ read_microdata(
   output = NULL,
   format = NULL,
   table = "microdata",
-  overwrite = TRUE,
+  overwrite = !isTRUE(append),
   append = FALSE,
   labels = FALSE,
   stream = FALSE
@@ -26,7 +26,7 @@ read_microdata(
 \arguments{
 \item{path}{Path to the fixed-width text file.}
 
-\item{ddi}{A \code{mospi_ddi} object from \code{\link[=get_ddi]{get_ddi()}} or \code{\link[=read_ddi]{read_ddi()}}. Provide
+\item{ddi}{A \code{mospi_ddi} object from \code{\link[=get_codebook]{get_codebook()}} or \code{\link[=read_ddi]{read_ddi()}}. Provide
 either \code{ddi} or \code{layout}, not both.}
 
 \item{file}{Data file name or \code{file_id} within \code{ddi}. Not needed when the
@@ -59,11 +59,11 @@ from \code{output} extension when \code{NULL}).}
 \item{table}{Table name when \code{output} is a DuckDB database. Default is
 \code{"microdata"}.}
 
-\item{overwrite}{If \code{TRUE} (default), replace an existing \code{output} file or
+\item{overwrite}{If \code{TRUE} (default, unless \code{append = TRUE}), replace an existing \code{output} file or
 DuckDB table.}
 
-\item{append}{If \code{TRUE}, append rows to an existing DuckDB table (requires
-\code{overwrite = FALSE}). Default is \code{FALSE}.}
+\item{append}{If \code{TRUE}, append rows to an existing DuckDB table.
+Default is \code{FALSE}.}
 
 \item{labels}{If \code{TRUE} and \code{ddi} is provided, apply value and variable
 labels with \code{\link[=apply_labels]{apply_labels()}} automatically. Default is \code{FALSE}.}
@@ -80,7 +80,7 @@ if the file or layout is invalid.
 \description{
 Reads fixed-width text microdata files distributed by MoSPI (for example
 PLFS, HCES, and older NSS rounds) using either a parsed DDI codebook from
-\code{\link[=get_ddi]{get_ddi()}} / \code{\link[=read_ddi]{read_ddi()}} or a manual \code{layout} data frame.
+\code{\link[=get_codebook]{get_codebook()}} / \code{\link[=read_ddi]{read_ddi()}} or a manual \code{layout} data frame.
 }
 \details{
 The file is read in chunks of \code{chunk_size} lines.
